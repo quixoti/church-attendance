@@ -1,0 +1,29 @@
+{
+	"extends": "./.svelte-kit/tsconfig.json",
+	"compilerOptions": {
+		"allowJs": false,
+		"checkJs": false,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+		"resolveJsonModule": true,
+		"skipLibCheck": true,
+		"sourceMap": true,
+		"strict": true,
+		"moduleResolution": "bundler"
+	},
+	"include": [
+		"./.svelte-kit/ambient.d.ts",
+		"./.svelte-kit/non-ambient.d.ts",
+		"./.svelte-kit/types/**/$types.d.ts",
+		"./worker-configuration.d.ts",
+		"./src/**/*.ts",
+		"./src/**/*.svelte",
+		"./worker/**/*.ts",
+		"./tests/**/*.ts"
+	],
+	"exclude": [
+		"./.svelte-kit/output/**",
+		"./.svelte-kit/cloudflare/**",
+		"./node_modules/**"
+	]
+}

@@ -1,0 +1,57 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "church-attendance",
+	// Built by @sveltejs/adapter-cloudflare (wrapped in svelte.config.js to also export AttendanceRoom DO).
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	// Current compatibility date (>= 2026-08-04 automatically enables nodejs_compat).
+	"compatibility_date": "2026-12-06",
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1
+		}
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "church-attendance-db",
+			// Replace with your real D1 database_id from `npx wrangler d1 create church-attendance-db` before remote deploy.
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "ATTENDANCE_ROOM",
+				"class_name": "AttendanceRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["AttendanceRoom"]
+		}
+	],
+	"vars": {
+		"APP_NAME": "Church Attendance",
+		"DEFAULT_TIMEZONE": "Asia/Manila"
+	}
+	// Secrets (set locally in .dev.vars and remotely via `wrangler secret put`):
+	// - BOOTSTRAP_SECRET
+	// - GOOGLE_CLIENT_ID
+	// - GOOGLE_CLIENT_SECRET
+	// - GOOGLE_SHEETS_SPREADSHEET_ID
+	// - GOOGLE_SERVICE_ACCOUNT_EMAIL
+	// - GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+}

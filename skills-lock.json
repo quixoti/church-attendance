@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "create-verification-skill": {
+      "commit": "ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8",
+      "computedHash": "31c6b5b22baa59f8963c21acef73ff225d557dc76b01465ea41abc870607c9de",
+      "skillPath": "harness/pstack/claude-code/skills/create-verification-skill/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "deslop": {
+      "commit": "ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8",
+      "computedHash": "104e1041830c5ad58da3805289a77dbba4eee7dd96d4547b3eaeecbd761618d8",
+      "skillPath": "cursor-team-kit/skills/deslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "migrate-oxlint-config": {
+      "commit": "4dd1bb82e63eac925f31917f22d09a8650b26bd5",
+      "computedHash": "be8233c5c5b0a71ee2f56af58a96385e9dbc3289d1edc0fa4118ce8c3f31fe3f",
+      "skillPath": "skills/migrate-oxlint-config/SKILL.md",
+      "source": "cloudflare/oxlint-config",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
+      "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "thermo-nuclear-code-quality-review": {
+      "commit": "ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8",
+      "computedHash": "705eb32106f0fec9c9e9b4afccb6156f17f6e8829368e54cd5b53f10e4374340",
+      "skillPath": "cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

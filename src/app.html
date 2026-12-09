@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#FAF7F2" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700;800&display=swap"
+		/>
+		<title>Church Attendance</title>
+		<script>
+			(function () {
+				try {
+					var raw = localStorage.getItem('ca_doorway_prefs_v2');
+					var p = raw ? JSON.parse(raw) : {};
+					var theme =
+						p.theme === 'poster' || p.theme === 'dark' || p.theme === 'stationery'
+							? p.theme
+							: p.theme === 'system'
+								? window.matchMedia('(prefers-color-scheme: dark)').matches
+									? 'dark'
+									: 'stationery'
+								: 'stationery';
+					var root = document.documentElement;
+					root.dataset.theme = theme;
+					root.dataset.scale = p.scale === 'large' ? 'large' : 'normal';
+					var map = {
+						emerald: {
+							stationery: ['#047857', '#D1FAE5', '#FFFFFF'],
+							poster: ['#00A843', '#BBF7D0', '#000000'],
+							dark: ['#34D399', '#064E3B', '#052E16']
+						},
+						cobalt: {
+							stationery: ['#1D4ED8', '#DBEAFE', '#FFFFFF'],
+							poster: ['#2563EB', '#BFDBFE', '#FFFFFF'],
+							dark: ['#60A5FA', '#172554', '#0F172A']
+						},
+						lime: {
+							stationery: ['#4D7C0F', '#ECFCCB', '#FFFFFF'],
+							poster: ['#A3E635', '#ECFCCB', '#000000'],
+							dark: ['#A3E635', '#1A2E05', '#090D04']
+						},
+						vermilion: {
+							stationery: ['#C2410C', '#FFEDD5', '#FFFFFF'],
+							poster: ['#FF5500', '#FED7AA', '#000000'],
+							dark: ['#FB923C', '#431407', '#180802']
+						}
+					};
+					var a = map[p.accent] || map.emerald;
+					var t = a[theme] || a.stationery;
+					root.style.setProperty('--accent-main', t[0]);
+					root.style.setProperty('--accent-soft', t[1]);
+					root.style.setProperty('--on-accent', t[2]);
+					var meta = document.querySelector('meta[name="theme-color"]');
+					if (meta) meta.setAttribute('content', theme === 'dark' ? '#111113' : theme === 'poster' ? '#FFFFFF' : '#FAF7F2');
+				} catch (e) {}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover" class="min-h-dvh antialiased">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

@@ -1,0 +1,13 @@
+# Copy this file to .dev.vars for local `wrangler dev` development.
+# Never commit .dev.vars! For production, set each value via `wrangler secret put <NAME>`.
+
+BOOTSTRAP_SECRET=change-me-local-bootstrap-secret
+
+# Optional: Sign in with Google (100% free Google Cloud OAuth 2.0 client)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Optional: One-way near-realtime Google Sheets mirror (free Google Cloud Service Account)
+GOOGLE_SHEETS_SPREADSHEET_ID=
+GOOGLE_SERVICE_ACCOUNT_EMAIL=
+GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY=

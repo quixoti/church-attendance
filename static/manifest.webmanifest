@@ -1,0 +1,17 @@
+{
+	"name": "Church Attendance",
+	"short_name": "Attendance",
+	"description": "Mobile-first offline-capable church attendance tracker",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#FAF7F2",
+	"theme_color": "#FAF7F2",
+	"icons": [
+		{
+			"src": "/icon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "any maskable"
+		}
+	]
+}
