@@ -78,7 +78,7 @@ Closes only `<sessionName>`, terminates only the tracked `wrangler dev` process 
 
 [`scripts/verify-app.mjs`](scripts/verify-app.mjs):
 
-- `launch [--port 8799] [--run-id <id>] [--evidence-dir <dir>] [--rebuild]` — migrate, seed, launch isolated `wrangler dev`, verify readiness.
+- `launch [--port 8799] [--run-id <id>] [--evidence-dir <dir>] [--rebuild] [--unseeded]` — migrate, seed (unless `--unseeded`), launch isolated `wrangler dev`, verify readiness (`needsBootstrap: true` when `--unseeded`).
 - `doctor [--run-id <id>]` — read-only PID, build, D1, and HTTP check.
 - `query-db --sql "<sql>" [--run-id <id>]` — run SQL against the isolated `--persist-to` D1 database cleanly.
 - `cleanup [--run-id <id>]` — close browser session, stop tracked PID, remove scratch dir while preserving `evidenceDir`.

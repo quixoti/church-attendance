@@ -29,3 +29,5 @@ This directory is the maintained source for verifying the user-facing behavior o
 - [Offline check-in, visitor intake & sync](./offline-visitor-sync.md) covers offline check-ins, Quick-Add Visitor bottom sheet, close-service unsynced guard, and reconnect flush to D1.
 - [Pastoral follow-up queues](./pastoral-follow-up.md) covers admin absentee streaks, first-timer welcomes, Contacted resolution, Snooze/Excused rules, and Member Profile drawer.
 - [Reports, CSV export & Google Sheets sync](./reports-and-export.md) covers event-type filter chips, weekly trend bar selection, CSV matrix export, and Sheets mirror status.
+- [First-run setup, roster import & team invite](./admin-setup-and-roster.md) covers `/setup` admin bootstrap (`--unseeded`), CSV dry-run + commit import, member editing, and one-tap usher invite activation.
+- [PWA offline cold-start & 2-usher concurrency](./pwa-offline-boot-and-concurrency.md) covers PWA icon/manifest checks, Service Worker `/` shell caching while offline, and 2-usher WebSocket sync (`Live · 2`).

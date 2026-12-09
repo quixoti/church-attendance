@@ -99,7 +99,7 @@ function runSyncOrThrow(cmd, args, env, label) {
 	return res;
 }
 
-async function waitForReady(url, childPid, timeoutMs = 45_000) {
+async function waitForReady(url, childPid, expectedNeedsBootstrap, timeoutMs = 45_000) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		if (!isPidAlive(childPid)) {
@@ -111,13 +111,13 @@ async function waitForReady(url, childPid, timeoutMs = 45_000) {
 			probe.loginStatus === 200 &&
 			probe.hasAppTitle &&
 			probe.meStatus === 200 &&
-			probe.needsBootstrap === false
+			probe.needsBootstrap === expectedNeedsBootstrap
 		) {
 			return probe;
 		}
 		await new Promise((r) => setTimeout(r, 400));
 	}
-	throw new Error(`Timed out waiting for ${url} to pass login + seeded D1 health check.`);
+	throw new Error(`Timed out waiting for ${url} to pass login + D1 health check (needsBootstrap=${expectedNeedsBootstrap}).`);
 }
 
 async function cmdLaunch(flags) {
@@ -163,12 +163,15 @@ async function cmdLaunch(flags) {
 		'wrangler d1 migrations apply'
 	);
 
-	runSyncOrThrow(
-		process.execPath,
-		[WRANGLER_BIN, 'd1', 'execute', 'DB', '--local', '--persist-to', persistDir, '--file', SEED_FILE],
-		env,
-		'wrangler d1 seed'
-	);
+	const unseeded = Boolean(flags.unseeded);
+	if (!unseeded) {
+		runSyncOrThrow(
+			process.execPath,
+			[WRANGLER_BIN, 'd1', 'execute', 'DB', '--local', '--persist-to', persistDir, '--file', SEED_FILE],
+			env,
+			'wrangler d1 seed'
+		);
+	}
 
 	const logFd = openSync(logFile, 'w');
 	const child = spawn(
@@ -188,6 +191,7 @@ async function cmdLaunch(flags) {
 		pid: child.pid,
 		port,
 		url,
+		unseeded,
 		persistDir,
 		evidenceDir,
 		xdgDir,
@@ -198,7 +202,7 @@ async function cmdLaunch(flags) {
 	writeFileSync(LATEST_POINTER, runId);
 
 	try {
-		await waitForReady(url, child.pid);
+		await waitForReady(url, child.pid, unseeded);
 	} catch (error) {
 		await cmdCleanup({ 'run-id': runId });
 		throw error;
@@ -214,6 +218,7 @@ async function cmdDoctor(flags) {
 	const persistExists = existsSync(state.persistDir);
 	const workerExists = existsSync(WORKER_ENTRY);
 	const probe = await probeEndpoint(state.url);
+	const expectedBootstrap = Boolean(state.unseeded);
 
 	const healthy =
 		pidAlive &&
@@ -223,7 +228,7 @@ async function cmdDoctor(flags) {
 		probe.loginStatus === 200 &&
 		probe.hasAppTitle &&
 		probe.meStatus === 200 &&
-		probe.needsBootstrap === false;
+		probe.needsBootstrap === expectedBootstrap;
 
 	const report = {
 		healthy,
@@ -333,7 +338,7 @@ if (subcommand === 'launch') {
 	await cmdCleanup(flags);
 } else {
 	console.error(
-		'Usage: verify-app.mjs <launch|doctor|query-db|cleanup> [--port 8799] [--run-id <id>] [--rebuild] [--sql "<query>"]'
+		'Usage: verify-app.mjs <launch|doctor|query-db|cleanup> [--port 8799] [--run-id <id>] [--unseeded] [--rebuild] [--sql "<query>"]'
 	);
 	process.exit(1);
 }
