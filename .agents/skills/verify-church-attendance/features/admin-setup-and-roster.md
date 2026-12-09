@@ -38,4 +38,4 @@ Verifies administrator bootstrap on an unseeded D1 database (`/setup`), bulk CSV
 
 - `SELECT email, role, is_active FROM users ORDER BY created_at;` shows both the bootstrapped `admin` and activated `usher`.
 - `SELECT full_name, role, contact_number FROM members WHERE full_name IN ('Mark Villanueva', 'Liza Villanueva', 'Paul Gomez');` confirms imported and edited rows.
-- `SELECT token_type, accepted_at IS NOT NULL AS accepted FROM auth_tokens ORDER BY created_at DESC LIMIT 1;` confirms `accepted = 1`.
+- `SELECT token_type, used_at IS NOT NULL AS accepted FROM auth_tokens ORDER BY created_at DESC LIMIT 1;` confirms `accepted = 1`.
