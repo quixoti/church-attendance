@@ -51,8 +51,8 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	// App navigation requests: network-first, updating cached shell for offline cold-start
-	if (request.mode === 'navigate') {
+	// App navigation (or post-login shell warm) requests: network-first, updating cached shell for offline cold-start
+	if (request.mode === 'navigate' || (url.pathname === '/' && request.headers.get('x-ca-shell-warm') === '1')) {
 		event.respondWith(
 			fetch(request)
 				.then((response) => {

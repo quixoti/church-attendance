@@ -57,6 +57,11 @@ import type { IconName } from '$lib/components/Icon.svelte';
 		setUnauthorizedHandler(() => syncStore.markAuthExpired());
 		void syncStore.init((data.initialBootstrap as BootstrapSnapshot | null) ?? null);
 		void refreshFollowUpCount();
+		if (navigator.onLine && 'serviceWorker' in navigator) {
+			void navigator.serviceWorker.ready
+				.then(() => fetch('/', { headers: { 'x-ca-shell-warm': '1' } }))
+				.catch(() => {});
+		}
 		return () => {
 			setUnauthorizedHandler(null);
 			syncStore.destroy();
