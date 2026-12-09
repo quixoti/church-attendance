@@ -56,7 +56,8 @@ sw.addEventListener('fetch', (event) => {
 		event.respondWith(
 			fetch(request)
 				.then((response) => {
-					if (response.ok && url.pathname === '/') {
+					const finalPath = response.url ? new URL(response.url).pathname : url.pathname;
+					if (response.ok && !response.redirected && url.pathname === '/' && finalPath === '/') {
 						const copy = response.clone();
 						void caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
 					}
