@@ -24,8 +24,7 @@
 		{
 			"binding": "DB",
 			"database_name": "church-attendance-db",
-			// Replace with your real D1 database_id from `npx wrangler d1 create church-attendance-db` before remote deploy.
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "f44b3145-81e3-4df3-8efe-dccb39a31842",
 			"migrations_dir": "migrations"
 		}
 	],
