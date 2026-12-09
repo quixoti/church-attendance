@@ -99,8 +99,10 @@ function makeSnapshot(): BootstrapSnapshot {
 	};
 }
 
-function createHarness(options: { online?: boolean } = {}) {
-	let storedSnapshot: BootstrapSnapshot | null = null;
+function createHarness(
+	options: { online?: boolean; initialStoredSnapshot?: BootstrapSnapshot | null } = {}
+) {
+	let storedSnapshot: BootstrapSnapshot | null = options.initialStoredSnapshot ?? null;
 	let storedOutbox: Array<QueuedMutationEntry> = [];
 	let isOnline = options.online ?? true;
 	let seq = 0;
@@ -400,5 +402,43 @@ describe('Deepened SyncStore doorway engine', () => {
 		expect(h.store.outbox).toEqual([]);
 		expect(h.getStoredOutbox()).toEqual([]);
 		expect(h.getStoredSnapshot()).toBeNull();
+	});
+
+	it('keeps a newer IndexedDB snapshot when an offline Service Worker shell supplies stale SSR data', async () => {
+		const staleSsrSnapshot = makeSnapshot();
+		const newerCachedSnapshot: BootstrapSnapshot = {
+			...makeSnapshot(),
+			syncedAt: '2026-12-06T02:00:00Z',
+			services: [
+				...makeSnapshot().services,
+				{
+					id: 's2',
+					eventTypeId: 'et-sun',
+					eventTypeName: 'Sunday Worship',
+					eventColor: 'emerald',
+					closeBehavior: 'infer_absent',
+					streakMode: 'main_streak',
+					includeRegularVisitors: 0,
+					audienceScope: 'all_eligible',
+					serviceDate: '2026-12-13',
+					title: null,
+					status: 'open',
+					closedAt: null,
+					createdAt: '2026-12-06T02:00:00Z'
+				}
+			]
+		};
+
+		const h = createHarness({
+			online: false,
+			initialStoredSnapshot: newerCachedSnapshot
+		});
+		await h.store.init(staleSsrSnapshot);
+
+		expect(h.store.snapshot?.syncedAt).toBe('2026-12-06T02:00:00Z');
+		expect(h.store.snapshot?.services).toHaveLength(2);
+		expect(h.getStoredSnapshot()?.syncedAt).toBe('2026-12-06T02:00:00Z');
+
+		h.store.destroy();
 	});
 });

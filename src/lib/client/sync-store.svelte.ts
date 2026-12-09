@@ -253,14 +253,17 @@ export class SyncStore {
 	async init(initialSnapshot: BootstrapSnapshot | null = null): Promise<void> {
 		if (!this.env.canRun()) {return;}
 
-		if (initialSnapshot) {
+		const cached = await this.persistence.loadSnapshot();
+		// A cached Service Worker HTML shell can carry an older SSR initialSnapshot than
+		// IndexedDB if the user opened a service or synced online after the shell was cached.
+		if (initialSnapshot && (!cached || initialSnapshot.syncedAt >= cached.syncedAt)) {
 			this.snapshot = initialSnapshot;
 			await this.persistence.saveSnapshot(initialSnapshot);
-		} else if (!this.snapshot) {
-			const cached = await this.persistence.loadSnapshot();
-			if (cached) {
-				this.snapshot = cached;
-			}
+		} else if (cached) {
+			this.snapshot = cached;
+		} else if (!this.snapshot && initialSnapshot) {
+			this.snapshot = initialSnapshot;
+			await this.persistence.saveSnapshot(initialSnapshot);
 		}
 
 		this.outbox = await this.persistence.getAllQueuedMutations();
