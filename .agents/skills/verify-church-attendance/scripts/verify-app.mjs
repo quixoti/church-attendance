@@ -68,16 +68,18 @@ function isPidAlive(pid) {
 	}
 }
 
-async function probeEndpoint(url) {
+async function probeEndpoint(url, unseeded = false) {
 	try {
-		const loginRes = await fetch(`${url}/login`, { redirect: 'manual' });
-		const loginHtml = loginRes.status === 200 ? await loginRes.text() : '';
+		const pagePath = unseeded ? '/setup' : '/login';
+		const pageRes = await fetch(`${url}${pagePath}`, { redirect: 'manual' });
+		const pageHtml = pageRes.status === 200 ? await pageRes.text() : '';
 		const meRes = await fetch(`${url}/api/auth/me`, { redirect: 'manual' });
 		const meJson = meRes.status === 200 ? await meRes.json().catch(() => null) : null;
 		return {
 			reachable: true,
-			loginStatus: loginRes.status,
-			hasAppTitle: loginHtml.includes('Church Attendance'),
+			loginStatus: pageRes.status,
+			probedPath: pagePath,
+			hasAppTitle: pageHtml.includes('Church Attendance'),
 			meStatus: meRes.status,
 			meUser: meJson && 'user' in meJson ? meJson.user : 'missing',
 			needsBootstrap: meJson?.needsBootstrap ?? null
@@ -105,7 +107,7 @@ async function waitForReady(url, childPid, expectedNeedsBootstrap, timeoutMs = 4
 		if (!isPidAlive(childPid)) {
 			throw new Error(`wrangler dev exited prematurely (pid ${childPid}). Check wrangler.log.`);
 		}
-		const probe = await probeEndpoint(url);
+		const probe = await probeEndpoint(url, expectedNeedsBootstrap);
 		if (
 			probe.reachable &&
 			probe.loginStatus === 200 &&
@@ -174,15 +176,15 @@ async function cmdLaunch(flags) {
 	}
 
 	const logFd = openSync(logFile, 'w');
-	const child = spawn(
-		process.execPath,
-		[WRANGLER_BIN, 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', persistDir],
-		{
-			detached: true,
-			env,
-			stdio: ['ignore', logFd, logFd]
-		}
-	);
+	const wranglerArgs = [WRANGLER_BIN, 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', persistDir];
+	if (unseeded) {
+		wranglerArgs.push('--var', 'BOOTSTRAP_SECRET:verify-only-bootstrap-secret');
+	}
+	const child = spawn(process.execPath, wranglerArgs, {
+		detached: true,
+		env,
+		stdio: ['ignore', logFd, logFd]
+	});
 	closeSync(logFd);
 	child.unref();
 
@@ -217,8 +219,8 @@ async function cmdDoctor(flags) {
 	const pidAlive = isPidAlive(state.pid);
 	const persistExists = existsSync(state.persistDir);
 	const workerExists = existsSync(WORKER_ENTRY);
-	const probe = await probeEndpoint(state.url);
 	const expectedBootstrap = Boolean(state.unseeded);
+	const probe = await probeEndpoint(state.url, expectedBootstrap);
 
 	const healthy =
 		pidAlive &&
