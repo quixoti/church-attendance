@@ -19,7 +19,7 @@ node .agents/skills/verify-church-attendance/scripts/verify-app.mjs launch
 
 - Reuses `.svelte-kit/cloudflare/_worker.js` when present; pass `--rebuild` after code edits to run `vite build` first.
 - Fails immediately if `http://127.0.0.1:8799` already has a listener, preventing collisions with a user dev server.
-- Ready means `GET /login` returns HTTP `200` with `Church Attendance` AND `GET /api/auth/me` returns HTTP `200` with `needsBootstrap: false`, confirming D1 bindings are migrated and seeded.
+- Ready means `GET /login` returns HTTP `200` with `Shepherd Door` AND `GET /api/auth/me` returns HTTP `200` with `needsBootstrap: false`, confirming D1 bindings are migrated and seeded.
 - Prints JSON `{ runId, pid, port, url, persistDir, evidenceDir, sessionName }`. Seeded logins (`church1234`):
   - Admin: `pastor@church.local`
   - Usher: `hannah@church.local`
@@ -32,7 +32,7 @@ Run this read-only check before driving or whenever behavior looks unexpected:
 node .agents/skills/verify-church-attendance/scripts/verify-app.mjs doctor
 ```
 
-Verifies the tracked `wrangler dev` PID is alive, the disposable `persistDir` and built `_worker.js` exist, `GET /login` serves `Church Attendance`, and `GET /api/auth/me` responds `200` with `needsBootstrap: false`. Exits non-zero if any check fails.
+Verifies the tracked `wrangler dev` PID is alive, the disposable `persistDir` and built `_worker.js` exist, `GET /login` serves `Shepherd Door`, and `GET /api/auth/me` responds `200` with `needsBootstrap: false`. Exits non-zero if any check fails.
 
 ## Drive
 

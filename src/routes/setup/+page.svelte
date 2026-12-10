@@ -2,8 +2,30 @@
 	import { onMount } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { doorwayPrefs } from '$lib/client/preferences.svelte';
+	import MetaHead from '$lib/components/MetaHead.svelte';
 
 	let { data } = $props();
+
+	let metaCopy = $derived.by(() => {
+		if (data.mode === 'invite') {
+			return {
+				title: "You're Invited to Shepherd Door",
+				description:
+					'Tap to activate your Shepherd Door team account in seconds — single-tap doorway check-in right from your phone, no app store needed.'
+			};
+		}
+		if (data.mode === 'password_reset') {
+			return {
+				title: 'Reset Your Shepherd Door Password',
+				description:
+					'Open this one-time secure link to set a new password for your Shepherd Door doorway check-in account.'
+			};
+		}
+		return {
+			title: 'Shepherd Door — Setup',
+			description: 'Mobile-first doorway check-in and pastoral care portal.'
+		};
+	});
 
 	let bootstrapSecret = $state('');
 	let customEmail = $state('');
@@ -59,6 +81,8 @@
 		}
 	}
 </script>
+
+<MetaHead title={metaCopy.title} description={metaCopy.description} urlPath="/setup" />
 
 <main
 	class="mx-auto flex min-h-dvh max-w-md flex-col justify-center pt-[max(2.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))]"

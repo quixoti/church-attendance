@@ -1,7 +1,7 @@
 {
-	"name": "Church Attendance",
-	"short_name": "Attendance",
-	"description": "Mobile-first offline-capable church attendance tracker",
+	"name": "Shepherd Door",
+	"short_name": "Shepherd Door",
+	"description": "Mobile-first offline doorway check-in and pastoral care.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#FAF7F2",

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Icon from '$lib/components/Icon.svelte';
+	import MetaHead from '$lib/components/MetaHead.svelte';
 	import { doorwayPrefs } from '$lib/client/preferences.svelte';
 
 	let { data } = $props();
@@ -41,13 +42,19 @@
 	}
 </script>
 
+<MetaHead
+	title="Shepherd Door — Church Check-In & Care"
+	description="Fast single-tap family check-in built for church doorways. Works offline on any phone with live multi-usher sync, pastoral care, and Google Sheets reports."
+	urlPath="/login"
+/>
+
 <main
 	class="mx-auto flex min-h-dvh max-w-md flex-col justify-center pt-[max(2.5rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))]"
 >
 	<div class="nb-card p-5 sm:p-7" style="box-shadow: var(--shadow-lg);">
 		<div class="flex items-start justify-between gap-3 border-b-2 border-[var(--surface-border)] pb-4">
 			<div>
-				<h1 class="text-3xl leading-tight font-extrabold">Church Attendance</h1>
+				<h1 class="text-3xl leading-tight font-extrabold">Shepherd Door</h1>
 				<p class="mt-1.5 text-sm text-[var(--ink-muted)]">
 					Doorway check-in &amp; pastoral care. Stays signed in for 90 days.
 				</p>

@@ -9,9 +9,9 @@ Verifies installable PWA assets/Service Worker shell caching, offline cold reloa
 
 ## Core flow
 
-1. **Manifest, Icons & Service Worker Cache Registration**
+1. **Manifest, Icons, OG Card & Service Worker Cache Registration**
    - Verify `GET /manifest.webmanifest` returns `200` with PNG icons (`/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png`) and each referenced icon returns `200`.
-   - Verify `/apple-touch-icon.png` returns `200`.
+   - Verify `/apple-touch-icon.png` and `/og-card.png` return `200`, and `/login` renders `og:title`, `og:description`, `og:image`, and `twitter:card` tags.
    - Sign in as admin (`pastor@church.local`) on session `ca-<runId>`, wait until `navigator.serviceWorker.ready` resolves and `caches.keys()` contains a `church-attendance-*` cache holding `/`.
    - **Redirect cache safety check**: In an unauthenticated context visiting `/` (which redirects `302` → `/login`), verify the Service Worker never caches `/login` under cache key `'/'`.
 

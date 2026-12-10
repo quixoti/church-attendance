@@ -6,6 +6,7 @@ import type { SetupSection } from '$lib/components/ChurchSetupSheet.svelte';
 	import FollowUpView from '$lib/components/FollowUpView.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 import type { IconName } from '$lib/components/Icon.svelte';
+	import MetaHead from '$lib/components/MetaHead.svelte';
 	import PeopleView from '$lib/components/PeopleView.svelte';
 	import PreferencesSheet from '$lib/components/PreferencesSheet.svelte';
 	import ReportsView from '$lib/components/ReportsView.svelte';
@@ -76,13 +77,19 @@ import type { IconName } from '$lib/components/Icon.svelte';
 	];
 </script>
 
+<MetaHead
+	title="Shepherd Door — Church Check-In & Care"
+	description="Fast single-tap family check-in built for church doorways. Works offline on any phone with live multi-usher sync, pastoral care, and Google Sheets reports."
+	urlPath="/"
+/>
+
 <div class="mx-auto min-h-dvh max-w-xl pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
 	<header
 		class="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5"
 	>
 		<div class="flex min-w-0 items-center gap-2">
 			<span class="font-display truncate text-base font-extrabold tracking-tight sm:text-lg">
-				Church Attendance
+				Shepherd Door
 			</span>
 		</div>
 

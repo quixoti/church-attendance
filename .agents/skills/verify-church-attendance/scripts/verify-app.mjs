@@ -79,7 +79,7 @@ async function probeEndpoint(url, unseeded = false) {
 			reachable: true,
 			loginStatus: pageRes.status,
 			probedPath: pagePath,
-			hasAppTitle: pageHtml.includes('Church Attendance'),
+			hasAppTitle: pageHtml.includes('Shepherd Door'),
 			meStatus: meRes.status,
 			meUser: meJson && 'user' in meJson ? meJson.user : 'missing',
 			needsBootstrap: meJson?.needsBootstrap ?? null
