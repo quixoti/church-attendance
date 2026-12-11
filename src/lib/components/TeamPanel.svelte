@@ -361,7 +361,7 @@
 					</div>
 
 					{#if generatedLink && generatedForUserId === u.id}
-						<div class="mt-3 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--accent-soft)] p-3 text-xs text-[var(--ink-primary)]">
+						<div class="mt-3 rounded-xl border border-[var(--card-border)] bg-[var(--accent-soft)] p-3 text-xs text-[var(--ink-primary)]">
 							<p class="font-extrabold">One-time password reset link</p>
 							<p class="mt-1 break-all font-mono">{generatedLink}</p>
 							<div class="mt-2.5 flex items-center gap-2">
@@ -390,7 +390,7 @@
 					{/if}
 
 					{#if pendingConfirm?.userId === u.id}
-						<div class="mt-3 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] p-3 text-xs text-[var(--gold-ink)]">
+						<div class="mt-3 rounded-xl border border-[var(--card-border)] bg-[var(--gold-fill)] p-3 text-xs text-[var(--gold-ink)]">
 							<p class="font-bold">
 								{#if pendingConfirm.kind === 'role'}
 									Change {u.displayName}'s role to {u.role === 'admin' ? 'Usher' : 'Pastor / Admin'}?

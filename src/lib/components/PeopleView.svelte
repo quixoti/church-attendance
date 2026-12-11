@@ -244,15 +244,15 @@
 	<div class="flex items-center gap-2">
 		<div class="relative flex-1">
 			<label for="people-search" class="sr-only">Search name or family</label>
-			<span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--ink-muted)]">
+			<span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-muted)]">
 				<Icon name="search" size={17} />
 			</span>
 			<input
 				id="people-search"
 				type="search"
 				bind:value={search}
-				placeholder="Search name or family..."
-				class="nb-input min-h-12 w-full pr-12 pl-10 text-base sm:text-sm"
+				placeholder="Search name or family"
+				class="nb-input min-h-12 w-full {search ? 'pr-12' : 'pr-3'} pl-9 text-base sm:text-sm"
 			/>
 			{#if search}
 				<button
@@ -291,37 +291,39 @@
 		</div>
 	{/if}
 
-	<div class="flex gap-2 overflow-x-auto pb-0.5">
-		{#each [
-			{ id: 'all', label: 'All' },
-			{ id: 'member', label: 'Members' },
-			{ id: 'regular_visitor', label: 'Visitors' },
-			{ id: 'first_timer', label: '1st Timers' }
-		] as Array<{ id: 'all' | 'member' | 'regular_visitor' | 'first_timer'; label: string }> as chip (chip.id)}
-			<button
-				type="button"
-				aria-pressed={roleFilter === chip.id}
-				onclick={() => (roleFilter = chip.id)}
-				class="nb-pill min-h-11 shrink-0 px-3.5 text-xs font-extrabold {roleFilter === chip.id
-					? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
-					: 'bg-[var(--surface-card)]'}"
-			>
-				{chip.label}
-			</button>
-		{/each}
-	</div>
+	<div class="flex flex-col gap-2">
+		<div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+			{#each [
+				{ id: 'all', label: 'All' },
+				{ id: 'member', label: 'Members' },
+				{ id: 'regular_visitor', label: 'Visitors' },
+				{ id: 'first_timer', label: '1st Timers' }
+			] as Array<{ id: 'all' | 'member' | 'regular_visitor' | 'first_timer'; label: string }> as chip (chip.id)}
+				<button
+					type="button"
+					aria-pressed={roleFilter === chip.id}
+					onclick={() => (roleFilter = chip.id)}
+					class="nb-pill min-h-11 shrink-0 px-3.5 text-xs font-extrabold {roleFilter === chip.id
+						? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
+						: 'bg-[var(--surface-card)]'}"
+				>
+					{chip.label}
+				</button>
+			{/each}
+		</div>
 
-	{#if !offlineFallback}
-		<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-[var(--ink-muted)]">
-			<input
-				type="checkbox"
-				bind:checked={includeArchived}
-				onchange={() => loadRoster()}
-				class="h-5 w-5 accent-[var(--accent-main)]"
-			/>
-			<span>Show archived members</span>
-		</label>
-	{/if}
+		{#if !offlineFallback}
+			<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-[var(--ink-muted)]">
+				<input
+					type="checkbox"
+					bind:checked={includeArchived}
+					onchange={() => loadRoster()}
+					class="h-5 w-5 accent-[var(--accent-main)]"
+				/>
+				<span>Show archived members</span>
+			</label>
+		{/if}
+	</div>
 
 	{#if errorMsg}
 		<p
@@ -346,7 +348,7 @@
 			</p>
 		</div>
 	{:else}
-		<div class="flex flex-col gap-2.5">
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">
 			{#each filteredMembers as m (m.id)}
 				<div
 					class="nb-card flex flex-col gap-2.5 p-3.5 {m.isActive ? '' : 'opacity-65'}"
@@ -402,7 +404,7 @@
 					</div>
 
 					{#if !offlineFallback && pendingPromoteId === m.id}
-						<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--accent-soft)] p-2.5 text-xs">
+						<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--accent-soft)] p-2.5 text-xs">
 							<span class="font-bold">
 								Update {m.fullName} to {m.role === 'first_timer' ? 'Regular Visitor' : 'Member'}?
 							</span>

@@ -221,9 +221,9 @@ import type { ContactModalTarget, SnoozeModalTarget } from './FollowUpModals.sve
 	}
 </script>
 
-<div class="flex flex-col gap-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div>
+<div class="flex flex-col gap-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+	<div class="flex items-start justify-between gap-3">
+		<div class="min-w-0 flex-1">
 			<h1 class="text-2xl font-extrabold">Pastoral Follow-Up</h1>
 			<p class="text-xs font-medium text-[var(--ink-muted)]">
 				Absentee streaks &amp; first-timer welcomes (private to admins)
@@ -232,7 +232,7 @@ import type { ContactModalTarget, SnoozeModalTarget } from './FollowUpModals.sve
 		<button
 			type="button"
 			onclick={loadQueues}
-			class="nb-btn flex min-h-11 items-center gap-1.5 bg-[var(--surface-card)] px-3.5 text-xs font-extrabold"
+			class="nb-btn flex min-h-11 shrink-0 items-center gap-1.5 bg-[var(--surface-card)] px-3.5 text-xs font-extrabold"
 		>
 			<Icon name="refresh" size={14} />
 			<span>Refresh</span>
@@ -281,101 +281,105 @@ import type { ContactModalTarget, SnoozeModalTarget } from './FollowUpModals.sve
 					Everyone is accounted for — no unresolved absentee streaks.
 				</div>
 			{:else}
-				{#each data.absenteeStreaks as item (`${item.memberId}:${item.streakKey}`)}
-					<article class="nb-card p-4">
-						<div class="flex items-start justify-between gap-3">
-							<button
-								type="button"
-								onclick={() => (profileMemberId = item.memberId)}
-								class="min-w-0 text-left"
-							>
-								<p class="font-display truncate text-lg font-extrabold underline decoration-2 underline-offset-2">
-									{item.fullName}
-								</p>
-								<p class="tnum mt-0.5 text-xs font-medium text-[var(--ink-muted)]">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+					{#each data.absenteeStreaks as item (`${item.memberId}:${item.streakKey}`)}
+						<article class="nb-card p-4">
+							<div class="flex flex-col gap-1.5">
+								<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+									<button
+										type="button"
+										onclick={() => (profileMemberId = item.memberId)}
+										class="min-w-0 text-left"
+									>
+										<p class="font-display truncate text-lg font-extrabold underline decoration-2 underline-offset-2">
+											{item.fullName}
+										</p>
+									</button>
+
+									<span
+										class="tnum shrink-0 rounded-lg border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--gold-ink)]"
+									>
+										{item.eventTypeName} · {item.consecutiveAbsent} missed
+									</span>
+								</div>
+								<p class="tnum text-xs font-medium text-[var(--ink-muted)]">
 									{item.familyName ?? 'Individual'} · Last attended:{' '}
-									{item.lastAttendedDate ?? 'Not recorded'}
+									<span class="whitespace-nowrap">{item.lastAttendedDate ?? 'Not recorded'}</span>
 								</p>
-							</button>
+							</div>
 
-							<span
-								class="tnum shrink-0 rounded-lg border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] px-2.5 py-1 text-xs font-extrabold text-[var(--gold-ink)]"
-							>
-								{item.eventTypeName} · {item.consecutiveAbsent} missed
-							</span>
-						</div>
+							<!-- Row 1: Outreach Channels -->
+							<div class="mt-3 flex flex-wrap gap-2">
+								{#if item.contactNumber}
+									<a
+										href={`tel:${item.contactNumber}`}
+										class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									>
+										<Icon name="phone" size={14} />
+										<span>Call</span>
+									</a>
+									<a
+										href={`sms:${item.contactNumber}`}
+										class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									>
+										<Icon name="sms" size={14} />
+										<span>SMS</span>
+									</a>
+								{/if}
 
-						<!-- Row 1: Outreach Channels -->
-						<div class="mt-3 flex flex-wrap gap-2">
-							{#if item.contactNumber}
-								<a
-									href={`tel:${item.contactNumber}`}
-									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+								<button
+									type="button"
+									onclick={() =>
+										openMessenger(item.fullName, item.messengerHandle, item.eventTypeName)}
+									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--info-fill)] px-3.5 text-xs font-extrabold text-[var(--info-ink)]"
 								>
-									<Icon name="phone" size={14} />
-									<span>Call</span>
-								</a>
-								<a
-									href={`sms:${item.contactNumber}`}
-									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									<Icon name="message" size={14} />
+									<span>Messenger</span>
+								</button>
+							</div>
+
+							<!-- Row 2: Pastoral Resolution -->
+							<div class="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--card-border)] pt-3 min-[360px]:grid-cols-3">
+								<button
+									type="button"
+									onclick={() => {
+										snoozeScope = 'all';
+										snoozeUntil = defaultSnoozeDate();
+										snoozeReason = '';
+										modalError = null;
+										snoozeModal = {
+											memberId: item.memberId,
+											fullName: item.fullName,
+											eventTypeId: item.eventTypeId,
+											eventTypeName: item.eventTypeName
+										};
+									}}
+									class="nb-btn min-h-11 bg-[var(--surface-card)] px-3 text-xs font-bold"
 								>
-									<Icon name="sms" size={14} />
-									<span>SMS</span>
-								</a>
-							{/if}
+									Snooze
+								</button>
 
-							<button
-								type="button"
-								onclick={() =>
-									openMessenger(item.fullName, item.messengerHandle, item.eventTypeName)}
-								class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--info-fill)] px-3.5 text-xs font-extrabold text-[var(--info-ink)]"
-							>
-								<Icon name="message" size={14} />
-								<span>Messenger</span>
-							</button>
-						</div>
-
-						<!-- Row 2: Pastoral Resolution -->
-						<div class="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
-							<button
-								type="button"
-								onclick={() => {
-									snoozeScope = 'all';
-									snoozeUntil = defaultSnoozeDate();
-									snoozeReason = '';
-									modalError = null;
-									snoozeModal = {
-										memberId: item.memberId,
-										fullName: item.fullName,
-										eventTypeId: item.eventTypeId,
-										eventTypeName: item.eventTypeName
-									};
-								}}
-								class="nb-btn min-h-11 bg-[var(--surface-card)] px-3 text-xs font-bold"
-							>
-								Snooze
-							</button>
-
-							<button
-								type="button"
-								onclick={() => {
-									contactNotes = '';
-									modalError = null;
-									contactModal = {
-										memberId: item.memberId,
-										fullName: item.fullName,
-										kind: 'absentee_streak',
-										streakKey: item.streakKey,
-										anchorServiceId: item.latestMissedServiceId
-									};
-								}}
-								class="nb-btn-primary min-h-11 px-3.5 text-xs font-extrabold min-[360px]:col-span-2"
-							>
-								Mark Contacted
-							</button>
-						</div>
-					</article>
-				{/each}
+								<button
+									type="button"
+									onclick={() => {
+										contactNotes = '';
+										modalError = null;
+										contactModal = {
+											memberId: item.memberId,
+											fullName: item.fullName,
+											kind: 'absentee_streak',
+											streakKey: item.streakKey,
+											anchorServiceId: item.latestMissedServiceId
+										};
+									}}
+									class="nb-btn-primary min-h-11 px-3.5 text-xs font-extrabold min-[360px]:col-span-2"
+								>
+									Mark Contacted
+								</button>
+							</div>
+						</article>
+					{/each}
+				</div>
 			{/if}
 		</section>
 
@@ -390,81 +394,85 @@ import type { ContactModalTarget, SnoozeModalTarget } from './FollowUpModals.sve
 					No pending first-timer welcomes.
 				</div>
 			{:else}
-				{#each data.firstTimerWelcomes as guest (guest.memberId)}
-					<article class="nb-card p-4">
-						<div class="flex items-start justify-between gap-3">
-							<button
-								type="button"
-								onclick={() => (profileMemberId = guest.memberId)}
-								class="min-w-0 text-left"
-							>
-								<p class="font-display truncate text-lg font-extrabold underline decoration-2 underline-offset-2">
-									{guest.fullName}
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+					{#each data.firstTimerWelcomes as guest (guest.memberId)}
+						<article class="nb-card p-4">
+							<div class="flex flex-col gap-1.5">
+								<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+									<button
+										type="button"
+										onclick={() => (profileMemberId = guest.memberId)}
+										class="min-w-0 text-left"
+									>
+										<p class="font-display truncate text-lg font-extrabold underline decoration-2 underline-offset-2">
+											{guest.fullName}
+										</p>
+									</button>
+									<span
+										class="shrink-0 rounded-lg border-2 border-[var(--surface-border)] bg-[var(--info-fill)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--info-ink)]"
+									>
+										1st Timer
+									</span>
+								</div>
+								<p class="tnum text-xs font-medium text-[var(--ink-muted)]">
+									{guest.familyName ?? 'Individual'} · Visited{' '}
+									<span class="whitespace-nowrap">{guest.firstVisitDate}</span> ({guest.eventTypeName})
 								</p>
-								<p class="tnum mt-0.5 text-xs font-medium text-[var(--ink-muted)]">
-									{guest.familyName ?? 'Individual'} · Visited {guest.firstVisitDate} (
-									{guest.eventTypeName})
-								</p>
-							</button>
-							<span
-								class="shrink-0 rounded-lg border-2 border-[var(--surface-border)] bg-[var(--info-fill)] px-2.5 py-1 text-xs font-extrabold text-[var(--info-ink)]"
-							>
-								1st Timer
-							</span>
-						</div>
+							</div>
 
-						<!-- Outreach Row -->
-						<div class="mt-3 flex flex-wrap gap-2">
-							{#if guest.contactNumber}
-								<a
-									href={`tel:${guest.contactNumber}`}
-									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+							<!-- Outreach Row -->
+							<div class="mt-3 flex flex-wrap gap-2">
+								{#if guest.contactNumber}
+									<a
+										href={`tel:${guest.contactNumber}`}
+										class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									>
+										<Icon name="phone" size={14} />
+										<span>Call</span>
+									</a>
+									<a
+										href={`sms:${guest.contactNumber}`}
+										class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									>
+										<Icon name="sms" size={14} />
+										<span>SMS</span>
+									</a>
+								{/if}
+
+								<button
+									type="button"
+									onclick={() =>
+										openMessenger(guest.fullName, guest.messengerHandle, guest.eventTypeName)}
+									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--info-fill)] px-3.5 text-xs font-extrabold text-[var(--info-ink)]"
 								>
-									<Icon name="phone" size={14} />
-									<span>Call</span>
-								</a>
-								<a
-									href={`sms:${guest.contactNumber}`}
-									class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--surface-subtle)] px-3.5 text-xs font-bold"
+									<Icon name="message" size={14} />
+									<span>Messenger</span>
+								</button>
+							</div>
+
+							<!-- Resolution Row -->
+							<div class="mt-3 flex border-t border-[var(--card-border)] pt-3">
+								<button
+									type="button"
+									onclick={() => {
+										contactNotes = '';
+										modalError = null;
+										contactModal = {
+											memberId: guest.memberId,
+											fullName: guest.fullName,
+											kind: 'first_timer_welcome',
+											streakKey: 'first_timer',
+											anchorServiceId: guest.firstVisitServiceId
+										};
+									}}
+									class="nb-btn-primary min-h-11 w-full px-3.5 text-xs font-extrabold"
 								>
-									<Icon name="sms" size={14} />
-									<span>SMS</span>
-								</a>
-							{/if}
-
-							<button
-								type="button"
-								onclick={() =>
-									openMessenger(guest.fullName, guest.messengerHandle, guest.eventTypeName)}
-								class="nb-btn inline-flex min-h-11 items-center gap-1.5 bg-[var(--info-fill)] px-3.5 text-xs font-extrabold text-[var(--info-ink)]"
-							>
-								<Icon name="message" size={14} />
-								<span>Messenger</span>
-							</button>
-						</div>
-
-						<!-- Resolution Row -->
-						<div class="mt-2.5 flex">
-							<button
-								type="button"
-								onclick={() => {
-									contactNotes = '';
-									modalError = null;
-									contactModal = {
-										memberId: guest.memberId,
-										fullName: guest.fullName,
-										kind: 'first_timer_welcome',
-										streakKey: 'first_timer',
-										anchorServiceId: guest.firstVisitServiceId
-									};
-								}}
-								class="nb-btn-primary min-h-11 w-full px-3.5 text-xs font-extrabold"
-							>
-								Mark Welcomed
-							</button>
-						</div>
-					</article>
-				{/each}
+									Mark Welcomed
+								</button>
+							</div>
+						</article>
+					{/each}
+				</div>
 			{/if}
 		</section>
 

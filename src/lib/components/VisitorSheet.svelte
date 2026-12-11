@@ -155,7 +155,7 @@
 	{#if confirmDiscard}
 		<div
 			role="alert"
-			class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] p-3 text-xs text-[var(--gold-ink)]"
+			class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--gold-fill)] p-3 text-xs text-[var(--gold-ink)]"
 		>
 			<span class="font-bold">Discard unsaved visitor details?</span>
 			<div class="flex gap-1.5">
@@ -199,7 +199,7 @@
 				{/if}
 
 				{#each people as person, idx (person.uid)}
-					<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5">
+					<div class="rounded-xl bg-[var(--surface-subtle)] p-3.5">
 						<div class="mb-2.5 flex items-center justify-between">
 							<span class="text-xs font-extrabold tracking-wider text-[var(--ink-muted)] uppercase">
 								{people.length > 1 ? `Visitor #${idx + 1}` : 'Visitor Details'}

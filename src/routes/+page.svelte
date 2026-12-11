@@ -26,6 +26,7 @@ import type { IconName } from '$lib/components/Icon.svelte';
 	let setupSection = $state<SetupSection>('events');
 	let peopleRefreshKey = $state(0);
 	let followUpCount = $state<number>(0);
+	let headerHeight = $state(66);
 
 	function openChurchSetup(section: SetupSection = 'events') {
 		prefsOpen = false;
@@ -83,36 +84,43 @@ import type { IconName } from '$lib/components/Icon.svelte';
 	urlPath="/"
 />
 
-<div class="mx-auto min-h-dvh max-w-xl pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+<div
+	class="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+	style:--ca-header-h="{headerHeight}px"
+>
 	<header
-		class="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5"
+		bind:offsetHeight={headerHeight}
+		class="sticky top-0 z-30 w-full border-b-2 border-[var(--card-border)] bg-[var(--surface-bg)] pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5"
 	>
-		<div class="flex min-w-0 items-center gap-2">
-			<span class="font-display truncate text-base font-extrabold tracking-tight sm:text-lg">
-				Shepherd Door
-			</span>
-		</div>
+		<div class="mx-auto flex max-w-xl items-center justify-between gap-2 px-4 md:max-w-3xl lg:max-w-5xl">
+			<div class="flex min-w-0 items-center gap-2">
+				<span class="font-display truncate text-base font-extrabold tracking-tight sm:text-lg">
+					Shepherd Door
+				</span>
+			</div>
 
-		<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-			<SyncStatusPill />
-			<button
-				type="button"
-				aria-label={data.user.role === 'admin'
-					? 'Preferences and Church Setup'
-					: 'Doorway Preferences and Account'}
-				onclick={() => (prefsOpen = true)}
-				class="nb-btn min-h-11 gap-1.5 bg-[var(--surface-card)] px-2.5 text-xs font-extrabold sm:px-3"
-			>
-				<Icon name="sliders" size={16} />
-				<span>Prefs</span>
-			</button>
+			<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+				<SyncStatusPill />
+				<button
+					type="button"
+					aria-label={data.user.role === 'admin'
+						? 'Preferences and Church Setup'
+						: 'Doorway Preferences and Account'}
+					onclick={() => (prefsOpen = true)}
+					class="nb-btn min-h-11 gap-1.5 bg-[var(--surface-card)] px-2.5 text-xs font-extrabold sm:px-3"
+				>
+					<Icon name="sliders" size={16} />
+					<span>Prefs</span>
+				</button>
+			</div>
 		</div>
 	</header>
 
-	<main class="px-4 pt-3">
+	<main class="mx-auto max-w-xl px-4 pt-3 md:max-w-3xl lg:max-w-5xl">
 		{#if activeTab === 'checkin'}
 			<CheckInView
 				userRole={data.user.role}
+				stickyOffsetPx={headerHeight}
 				onOpenSetup={data.user.role === 'admin' ? () => openChurchSetup('events') : undefined}
 			/>
 		{:else if activeTab === 'followup' && data.user.role === 'admin'}
@@ -124,6 +132,7 @@ import type { IconName } from '$lib/components/Icon.svelte';
 		{:else}
 			<CheckInView
 				userRole={data.user.role}
+				stickyOffsetPx={headerHeight}
 				onOpenSetup={data.user.role === 'admin' ? () => openChurchSetup('events') : undefined}
 			/>
 		{/if}
@@ -132,32 +141,34 @@ import type { IconName } from '$lib/components/Icon.svelte';
 	{#if data.user.role === 'admin'}
 		<nav
 			aria-label="Primary navigation"
-			class="fixed right-0 bottom-0 left-0 z-40 mx-auto grid max-w-xl grid-cols-4 gap-1.5 border-t-2 border-[var(--surface-border)] bg-[var(--surface-card)] pt-1.5 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]"
+			class="fixed inset-x-0 bottom-0 z-40 w-full border-t-2 border-[var(--card-border)] bg-[var(--surface-card)] pt-1.5 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]"
 		>
-			{#each adminTabs as tab (tab.id)}
-				{@const active = activeTab === tab.id}
-				<button
-					type="button"
-					aria-current={active ? 'page' : undefined}
-					onclick={() => {
-						activeTab = tab.id;
-						if (tab.id === 'followup') void refreshFollowUpCount();
-					}}
-					class="relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 text-[11px] font-extrabold transition {active
-						? 'border-[var(--surface-border)] bg-[var(--accent-main)] text-[var(--on-accent)] shadow-[var(--shadow-sm)]'
-						: 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)]'}"
-				>
-					<Icon name={tab.icon} size={17} />
-					<span>{tab.label}</span>
-					{#if tab.id === 'followup' && followUpCount > 0}
-						<span
-							class="tnum absolute top-1 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-[var(--surface-border)] bg-[var(--gold-fill)] px-1 text-[10px] font-extrabold text-[var(--gold-ink)]"
-						>
-							{followUpCount}
-						</span>
-					{/if}
-				</button>
-			{/each}
+			<div class="mx-auto grid max-w-xl grid-cols-4 gap-1.5 md:max-w-2xl">
+				{#each adminTabs as tab (tab.id)}
+					{@const active = activeTab === tab.id}
+					<button
+						type="button"
+						aria-current={active ? 'page' : undefined}
+						onclick={() => {
+							activeTab = tab.id;
+							if (tab.id === 'followup') void refreshFollowUpCount();
+						}}
+						class="relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 text-[11px] font-extrabold transition {active
+							? 'border-[var(--surface-border)] bg-[var(--accent-main)] text-[var(--on-accent)] shadow-[var(--shadow-sm)]'
+							: 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)]'}"
+					>
+						<Icon name={tab.icon} size={17} />
+						<span>{tab.label}</span>
+						{#if tab.id === 'followup' && followUpCount > 0}
+							<span
+								class="tnum absolute top-1 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-[var(--surface-border)] bg-[var(--gold-fill)] px-1 text-[10px] font-extrabold text-[var(--gold-ink)]"
+							>
+								{followUpCount}
+							</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
 		</nav>
 	{/if}
 </div>

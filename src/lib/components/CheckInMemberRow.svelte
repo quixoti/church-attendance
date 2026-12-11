@@ -30,23 +30,24 @@
 			: log?.status === 'absent'
 				? 'bg-[var(--gold-fill)]'
 				: log?.status === 'excused'
-					? 'bg-[var(--surface-subtle)] opacity-80'
+					? 'bg-[var(--surface-subtle)]'
 					: 'bg-[var(--surface-card)]'
 	);
 </script>
 
 <button
 	type="button"
+	data-row="checkin"
 	aria-pressed={log?.status === 'present'}
 	onclick={() => onTap(member)}
 	class="nb-btn flex w-full items-center justify-between gap-3 text-left {minHeightClass} {surfaceClass}"
 >
 	<div class="min-w-0">
 		<div class="flex items-center gap-2">
-			<span class="truncate text-sm font-bold">{member.fullName}</span>
+			<span class="truncate text-sm font-bold {log?.status === 'excused' ? 'text-[var(--ink-muted)]' : ''}">{member.fullName}</span>
 			{#if badge}
 				<span
-					class="shrink-0 rounded-md border border-[var(--surface-border)] bg-[var(--info-fill)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--info-ink)]"
+					class="shrink-0 rounded-md border border-[var(--card-border)] bg-[var(--info-fill)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--info-ink)]"
 				>
 					{badge}
 				</span>
@@ -60,7 +61,7 @@
 	<span class="shrink-0">
 		{#if log?.status === 'present'}
 			<span
-				class="inline-flex items-center gap-1 rounded-md border-2 border-[var(--surface-border)] bg-[var(--accent-main)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--on-accent)]"
+				class="inline-flex items-center gap-1 rounded-md border-2 border-[var(--card-border)] bg-[var(--accent-main)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--on-accent)]"
 			>
 				<Icon name="check" size={13} />
 				<span>{log.isLate ? 'LATE' : 'PRESENT'}</span>

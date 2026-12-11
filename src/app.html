@@ -38,22 +38,22 @@
 						emerald: {
 							stationery: ['#047857', '#D1FAE5', '#FFFFFF'],
 							poster: ['#00A843', '#BBF7D0', '#000000'],
-							dark: ['#34D399', '#064E3B', '#052E16']
+							dark: ['#34D399', '#064E3B', '#000000']
 						},
 						cobalt: {
 							stationery: ['#1D4ED8', '#DBEAFE', '#FFFFFF'],
 							poster: ['#2563EB', '#BFDBFE', '#FFFFFF'],
-							dark: ['#60A5FA', '#172554', '#0F172A']
+							dark: ['#60A5FA', '#172554', '#000000']
 						},
 						lime: {
 							stationery: ['#4D7C0F', '#ECFCCB', '#FFFFFF'],
 							poster: ['#A3E635', '#ECFCCB', '#000000'],
-							dark: ['#A3E635', '#1A2E05', '#090D04']
+							dark: ['#A3E635', '#1A2E05', '#000000']
 						},
 						vermilion: {
 							stationery: ['#C2410C', '#FFEDD5', '#FFFFFF'],
 							poster: ['#FF5500', '#FED7AA', '#000000'],
-							dark: ['#FB923C', '#431407', '#180802']
+							dark: ['#FB923C', '#431407', '#000000']
 						}
 					};
 					var a = map[p.accent] || map.emerald;
@@ -62,7 +62,7 @@
 					root.style.setProperty('--accent-soft', t[1]);
 					root.style.setProperty('--on-accent', t[2]);
 					var meta = document.querySelector('meta[name="theme-color"]');
-					if (meta) meta.setAttribute('content', theme === 'dark' ? '#111113' : theme === 'poster' ? '#FFFFFF' : '#FAF7F2');
+					if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : theme === 'poster' ? '#FFFFFF' : '#FAF7F2');
 				} catch (e) {}
 			})();
 		</script>

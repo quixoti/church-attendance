@@ -194,17 +194,17 @@
 					</div>
 				{/if}
 				<div class="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
-					<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--accent-soft)] p-2.5 text-center sm:p-3">
+					<div class="rounded-xl bg-[var(--accent-soft)] p-2.5 text-center sm:p-3">
 						<p class="tnum text-xl font-extrabold">
 							{profile.stats.attendanceRate !== null ? `${profile.stats.attendanceRate}%` : '—'}
 						</p>
 						<p class="text-[11px] font-bold text-[var(--ink-muted)]">Rate</p>
 					</div>
-					<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-2.5 text-center sm:p-3">
+					<div class="rounded-xl bg-[var(--surface-subtle)] p-2.5 text-center sm:p-3">
 						<p class="tnum text-xl font-extrabold">{profile.stats.presentCount ?? '—'}</p>
 						<p class="text-[11px] font-bold text-[var(--ink-muted)]">Present</p>
 					</div>
-					<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] p-2.5 text-center text-[var(--gold-ink)] sm:p-3">
+					<div class="rounded-xl bg-[var(--gold-fill)] p-2.5 text-center text-[var(--gold-ink)] sm:p-3">
 						<p class="tnum text-xl font-extrabold">{profile.stats.absentCount ?? '—'}</p>
 						<p class="text-[11px] font-bold">Absent</p>
 					</div>
@@ -250,11 +250,11 @@
 						<div class="flex flex-col gap-2">
 							{#each profile.history as row (`${row.serviceId}:${row.serviceDate}`)}
 								<div
-									class="flex items-center justify-between gap-2 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs"
+									class="flex items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs"
 								>
 									<div class="flex min-w-0 items-center gap-2">
 										<span
-											class="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--surface-border)]"
+											class="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--card-border)]"
 											style:background-color={getEventColorHex(row.eventColor)}
 										></span>
 										<div class="min-w-0">
@@ -263,7 +263,7 @@
 										</div>
 									</div>
 									<span
-										class="rounded-md border border-[var(--surface-border)] px-2 py-0.5 font-extrabold uppercase {row.status ===
+										class="rounded-md border border-[var(--card-border)] px-2 py-0.5 font-extrabold uppercase {row.status ===
 										'present'
 											? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
 											: row.status === 'absent'
@@ -283,7 +283,7 @@
 						<h3 class="mb-2 text-sm font-extrabold">Pastoral Notes &amp; Snoozes (Private)</h3>
 						<div class="flex flex-col gap-2">
 							{#each profile.snoozes as snz (snz.id)}
-								<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] p-2.5 text-xs text-[var(--gold-ink)]">
+								<div class="rounded-xl border border-[var(--card-border)] bg-[var(--gold-fill)] p-2.5 text-xs text-[var(--gold-ink)]">
 									<p class="tnum font-extrabold">
 										Snoozed until {snz.snoozedUntil}
 										{snz.eventTypeName ? ` (${snz.eventTypeName})` : ' (All events)'}
@@ -294,7 +294,7 @@
 								</div>
 							{/each}
 							{#each profile.followUps as fu (fu.id)}
-								<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-2.5 text-xs">
+								<div class="rounded-xl border border-[var(--card-border)] bg-[var(--surface-subtle)] p-2.5 text-xs">
 									<p class="tnum font-extrabold">
 										{fu.kind === 'first_timer_welcome' ? 'Welcomed' : 'Contacted'} ·{' '}
 										{fu.resolvedAt.slice(0, 10)}

@@ -37,15 +37,16 @@
 	} = $props();
 </script>
 
-<!-- Sticky Search, View Switch & Filter Strip -->
+<!-- Sticky Search, Visitor Action, View Switch & Filter Strip -->
 <div
-	class="sticky top-[calc(3.5rem+max(0.625rem,env(safe-area-inset-top)))] z-20 -mx-4 border-b-2 border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 pt-1 pb-3"
+	style:top="var(--ca-header-h, 66px)"
+	class="sticky z-20 -mx-4 border-b-2 border-[var(--card-border)] bg-[var(--surface-bg)] px-4 pt-1.5 pb-2.5 sm:rounded-b-none"
 >
 	{#if serviceCardHidden}
 		<div class="mb-2 flex items-center justify-between gap-2 text-xs">
 			<span class="flex min-w-0 items-center gap-1.5 font-extrabold">
 				<span
-					class="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--surface-border)]"
+					class="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--card-border)]"
 					style:background-color={getEventColorHex(displayedService.eventColor)}
 				></span>
 				<span class="truncate">{displayedService.eventTypeName}</span>
@@ -54,7 +55,7 @@
 				</span>
 			</span>
 			<span
-				class="tnum shrink-0 rounded-md border border-[var(--surface-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-extrabold"
+				class="tnum shrink-0 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-extrabold"
 			>
 				{model.presentCount} present
 			</span>
@@ -64,7 +65,7 @@
 	<div class="flex items-center gap-2">
 		<div class="relative flex-1">
 			<label for="checkin-search" class="sr-only">Search name or family</label>
-			<span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-muted)]">
+			<span class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--ink-muted)]">
 				<Icon name="search" size={16} />
 			</span>
 			<input
@@ -72,28 +73,39 @@
 				type="text"
 				inputmode="search"
 				bind:value={searchQuery}
-				placeholder="Search name or family..."
-				class="nb-input min-h-12 w-full pr-12 pl-9 text-base font-medium"
+				placeholder="Search name or family"
+				class="nb-input min-h-11 w-full {searchQuery.length > 0 ? 'pr-11' : 'pr-2.5'} pl-8 text-base font-medium sm:text-sm"
 			/>
 			{#if searchQuery.length > 0}
 				<button
 					type="button"
 					aria-label="Clear search"
 					onclick={() => (searchQuery = '')}
-					class="absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg hover:bg-[var(--surface-subtle)]"
+					class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg hover:bg-[var(--surface-subtle)]"
 				>
 					<Icon name="x" size={16} />
 				</button>
 			{/if}
 		</div>
 
+		<button
+			type="button"
+			onclick={() => onOpenQuickVisitor(searchQuery.trim())}
+			class="nb-btn-primary min-h-11 shrink-0 gap-1.5 px-3 text-xs font-extrabold"
+		>
+			<Icon name="plus" size={15} />
+			<span>Visitor</span>
+		</button>
+	</div>
+
+	<div class="-mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
 		<div class="flex shrink-0 rounded-[var(--radius-control)] border-2 border-[var(--surface-border)] bg-[var(--surface-card)] p-0.5">
 			<button
 				type="button"
 				aria-pressed={viewMode === 'families'}
 				onclick={() => onChangeViewMode('families')}
-				class="min-h-11 rounded-lg px-2.5 text-xs font-extrabold {viewMode === 'families'
-					? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
+				class="min-h-10 rounded-lg px-2.5 text-xs font-extrabold {viewMode === 'families'
+					? 'bg-[var(--surface-subtle)] text-[var(--ink-primary)]'
 					: 'text-[var(--ink-muted)]'}"
 			>
 				Families
@@ -102,16 +114,14 @@
 				type="button"
 				aria-pressed={viewMode === 'az'}
 				onclick={() => onChangeViewMode('az')}
-				class="min-h-11 rounded-lg px-2.5 text-xs font-extrabold {viewMode === 'az'
-					? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
+				class="min-h-10 rounded-lg px-2.5 text-xs font-extrabold {viewMode === 'az'
+					? 'bg-[var(--surface-subtle)] text-[var(--ink-primary)]'
 					: 'text-[var(--ink-muted)]'}"
 			>
 				A–Z
 			</button>
 		</div>
-	</div>
 
-	<div class="mt-2.5 flex gap-2 overflow-x-auto pb-0.5">
 		{#each [
 			{ id: 'all', label: `All (${model.filterCounts.all})` },
 			{ id: 'unchecked', label: `Unchecked (${model.filterCounts.unchecked})` },
@@ -122,7 +132,7 @@
 				type="button"
 				aria-pressed={filterMode === chip.id}
 				onclick={() => (filterMode = chip.id)}
-				class="nb-pill tnum min-h-11 shrink-0 px-3.5 text-xs font-extrabold {filterMode === chip.id
+				class="nb-pill tnum min-h-11 shrink-0 px-3 text-xs font-extrabold {filterMode === chip.id
 					? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
 					: 'bg-[var(--surface-card)] text-[var(--ink-primary)]'}"
 			>
@@ -165,15 +175,15 @@
 		{/if}
 	</div>
 {:else if viewMode === 'families'}
-	<div class="flex flex-col gap-3.5">
+	<div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
 		{#each model.groupedFamilies as group (group.id)}
 			{@const fullStats = model.fullHouseholdStats.get(group.id)}
 			{@const checkedCount = fullStats ? fullStats.present : group.members.filter((m) => getLog(m.id)?.status === 'present').length}
 			{@const totalCount = fullStats ? fullStats.total : group.members.length}
 			{@const visibleChecked = group.members.filter((m) => getLog(m.id)?.status === 'present').length}
 			{@const allVisibleChecked = visibleChecked === group.members.length}
-			<section class="nb-card {doorwayPrefs.value.density === 'compact' ? 'p-3' : 'p-4'}">
-				<div class="mb-2.5 flex items-center justify-between gap-2">
+			<section class="nb-card {doorwayPrefs.value.density === 'compact' ? 'p-3' : 'p-3.5'}">
+				<div class="mb-2 flex items-center justify-between gap-2">
 					<div class="min-w-0">
 						<h2 class="truncate text-base font-extrabold">{group.familyName}</h2>
 						<p class="tnum text-xs font-semibold text-[var(--ink-muted)]">
@@ -187,7 +197,7 @@
 							disabled={allVisibleChecked}
 							onclick={() => onCheckInFamily(group.familyName, group.members)}
 							class="min-h-11 shrink-0 px-3.5 text-xs font-extrabold {allVisibleChecked
-								? 'rounded-[var(--radius-control)] border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] text-[var(--ink-muted)]'
+								? 'rounded-[var(--radius-control)] border-2 border-[var(--card-border)] bg-[var(--surface-subtle)] text-[var(--ink-muted)]'
 								: 'nb-btn-primary'}"
 						>
 							{allVisibleChecked ? 'All Checked In' : 'Check In All'}
@@ -195,7 +205,7 @@
 					{/if}
 				</div>
 
-				<div class="flex flex-col gap-2">
+				<div class="flex flex-col gap-1.5">
 					{#each group.members as member (member.id)}
 						<CheckInMemberRow {member} log={getLog(member.id)} onTap={onMemberTap} />
 					{/each}
@@ -204,7 +214,7 @@
 		{/each}
 	</div>
 {:else}
-	<div class="flex flex-col gap-2.5">
+	<div class="grid grid-cols-1 gap-2 md:grid-cols-2">
 		{#each model.filteredMembers as member (member.id)}
 			{@const fam = member.householdId ? model.householdNameById.get(member.householdId) : null}
 			<CheckInMemberRow
@@ -218,26 +228,24 @@
 	</div>
 {/if}
 
-<div class="mt-2 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5">
-	<div class="flex items-center justify-between gap-3">
-		<div class="min-w-0">
-			<p class="text-xs font-extrabold">
-				{displayedService.status === 'open' ? 'Done welcoming people?' : 'Service is closed'}
-			</p>
-			<p class="text-[11px] font-medium text-[var(--ink-muted)]">
-				{!online
-					? 'Connect online to open or close this service.'
-					: displayedService.status === 'open'
-						? 'Open the end-of-service drawer to lock attendance.'
-						: 'Reopen if you need to edit or clear check-ins.'}
-			</p>
-		</div>
-		<button
-			type="button"
-			onclick={onOpenServicePicker}
-			class="nb-btn min-h-11 shrink-0 bg-[var(--surface-card)] px-3 text-xs font-extrabold"
-		>
-			{displayedService.status === 'open' ? 'End Service' : 'Reopen'}
-		</button>
+<div class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[var(--surface-subtle)] p-3.5">
+	<div class="min-w-0">
+		<p class="text-xs font-extrabold">
+			{displayedService.status === 'open' ? 'Done welcoming people?' : 'Service is closed'}
+		</p>
+		<p class="text-xs font-medium text-[var(--ink-muted)]">
+			{!online
+				? 'Connect online to open or close this service.'
+				: displayedService.status === 'open'
+					? 'Open the end-of-service drawer to lock attendance.'
+					: 'Reopen if you need to edit or clear check-ins.'}
+		</p>
 	</div>
+	<button
+		type="button"
+		onclick={onOpenServicePicker}
+		class="nb-btn min-h-11 shrink-0 bg-[var(--surface-card)] px-3 text-xs font-extrabold"
+	>
+		{displayedService.status === 'open' ? 'End Service' : 'Reopen'}
+	</button>
 </div>

@@ -60,7 +60,7 @@
 				</p>
 			</div>
 			<span
-				class="shrink-0 rounded-lg border-2 border-[var(--surface-border)] bg-[var(--gold-fill)] px-2.5 py-1 text-xs font-extrabold text-[var(--gold-ink)]"
+				class="shrink-0 rounded-lg border border-[var(--card-border)] bg-[var(--gold-fill)] px-2.5 py-1 text-xs font-extrabold text-[var(--gold-ink)]"
 			>
 				TEAM
 			</span>
@@ -124,7 +124,7 @@
 			</button>
 		</form>
 
-		<div class="mt-5 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5 text-xs text-[var(--ink-muted)]">
+		<div class="mt-5 rounded-xl bg-[var(--surface-subtle)] p-3.5 text-xs text-[var(--ink-muted)]">
 			New volunteer or locked out? Ask a pastor or admin for a 1-tap invite or password reset link.
 		</div>
 	</div>

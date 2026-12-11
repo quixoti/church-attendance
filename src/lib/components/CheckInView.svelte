@@ -11,8 +11,15 @@
 	import SheetDialog from './SheetDialog.svelte';
 	import VisitorSheet from './VisitorSheet.svelte';
 
-	let { userRole = 'usher', onOpenSetup }: { userRole?: UserRole; onOpenSetup?: () => void } =
-		$props();
+	let {
+		userRole = 'usher',
+		stickyOffsetPx = 66,
+		onOpenSetup
+	}: {
+		userRole?: UserRole;
+		stickyOffsetPx?: number;
+		onOpenSetup?: () => void;
+	} = $props();
 
 	function computeTodayParts() {
 		const now = new Date();
@@ -39,6 +46,7 @@
 	let lateConfirmMember = $state<MemberItem | null>(null);
 	let actionBusy = $state(false);
 	let actionError = $state<string | null>(null);
+	let retryAction = $state<(() => Promise<void>) | null>(null);
 
 	let serviceCardEl = $state<HTMLDivElement | null>(null);
 	let serviceCardHidden = $state(false);
@@ -58,11 +66,12 @@
 			serviceCardHidden = false;
 			return;
 		}
+		const offset = Math.max(48, Math.round(stickyOffsetPx));
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				serviceCardHidden = !entry.isIntersecting;
 			},
-			{ rootMargin: '-66px 0px 0px 0px', threshold: 0 }
+			{ rootMargin: `-${offset}px 0px 0px 0px`, threshold: 0 }
 		);
 		observer.observe(el);
 		return () => observer.disconnect();
@@ -114,16 +123,28 @@
 		}, ms);
 	}
 
+	async function runActionWithRetry(fn: () => Promise<void>, fallbackMessage: string) {
+		actionError = null;
+		retryAction = null;
+		try {
+			await fn();
+		} catch (error) {
+			actionError = error instanceof Error ? error.message : fallbackMessage;
+			retryAction = async () => {
+				await runActionWithRetry(fn, fallbackMessage);
+			};
+		}
+	}
+
 	async function handleStartToday() {
 		const suggested = serviceSel.defaultPick.suggestedEventType;
 		if (!suggested) {return;}
-		actionError = null;
 		actionBusy = true;
 		try {
-			const id = await syncStore.openService(suggested.id, todayParts.date);
-			if (id) {serviceOverride = { kind: 'selected', serviceId: id };}
-		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Unable to start today’s service';
+			await runActionWithRetry(async () => {
+				const id = await syncStore.openService(suggested.id, todayParts.date);
+				if (id) {serviceOverride = { kind: 'selected', serviceId: id };}
+			}, 'Unable to start today’s service');
 		} finally {
 			actionBusy = false;
 		}
@@ -133,10 +154,9 @@
 		if (!undoToast) {return;}
 		const item = undoToast;
 		undoToast = null;
-		actionError = null;
 		if (undoTimer) {clearTimeout(undoTimer);}
 		doorwayPrefs.triggerHaptic();
-		try {
+		await runActionWithRetry(async () => {
 			if (item.kind === 'single') {
 				await syncStore.setPresent(item.serviceId, item.memberId, item.isLate);
 			} else {
@@ -144,14 +164,12 @@
 					await syncStore.clearCheckIn(item.serviceId, memberId);
 				}
 			}
-		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not undo check-in';
-		}
+		}, 'Could not undo check-in');
 	}
 
 	async function handleMemberTap(member: MemberItem) {
 		if (!displayedService) {return;}
-		actionError = null;
+		const svcId = displayedService.id;
 		const log = getLog(member.id);
 		const isPresent = log?.status === 'present';
 		const wasLate = Boolean(log?.isLate);
@@ -162,13 +180,13 @@
 		}
 
 		doorwayPrefs.triggerHaptic();
-		try {
+		await runActionWithRetry(async () => {
 			if (isPresent) {
-				await syncStore.clearCheckIn(displayedService.id, member.id);
+				await syncStore.clearCheckIn(svcId, member.id);
 				setUndoToast(
 					{
 						kind: 'single',
-						serviceId: displayedService.id,
+						serviceId: svcId,
 						memberId: member.id,
 						fullName: member.fullName,
 						isLate: wasLate
@@ -176,28 +194,26 @@
 					4000
 				);
 			} else {
-				await syncStore.setPresent(displayedService.id, member.id, false);
+				await syncStore.setPresent(svcId, member.id, false);
 			}
-		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not update check-in';
-		}
+		}, 'Could not update check-in');
 	}
 
 	async function confirmLateCheckIn() {
 		if (!displayedService || !lateConfirmMember) {return;}
+		const svcId = displayedService.id;
 		const target = lateConfirmMember;
 		lateConfirmMember = null;
-		actionError = null;
 		doorwayPrefs.triggerHaptic();
-		try {
-			await syncStore.setPresent(displayedService.id, target.id, true);
-		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not mark late check-in';
-		}
+		await runActionWithRetry(
+			() => syncStore.setPresent(svcId, target.id, true),
+			'Could not mark late check-in'
+		);
 	}
 
 	async function handleCheckInFamily(familyName: string, groupMembers: Array<MemberItem>) {
 		if (!displayedService) {return;}
+		const svcId = displayedService.id;
 		const unchecked: Array<string> = [];
 		for (const member of groupMembers) {
 			if (getLog(member.id)?.status !== 'present') {
@@ -206,17 +222,14 @@
 		}
 		if (unchecked.length === 0) {return;}
 
-		actionError = null;
 		doorwayPrefs.triggerHaptic(20);
-		try {
-			await syncStore.checkInHousehold(displayedService.id, unchecked);
+		await runActionWithRetry(async () => {
+			await syncStore.checkInHousehold(svcId, unchecked);
 			setUndoToast(
-				{ kind: 'batch', serviceId: displayedService.id, memberIds: unchecked, familyName },
+				{ kind: 'batch', serviceId: svcId, memberIds: unchecked, familyName },
 				4500
 			);
-		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not check in family';
-		}
+		}, 'Could not check in family');
 	}
 
 	function openQuickVisitor(prefill = '') {
@@ -227,8 +240,8 @@
 
 <div
 	class="flex flex-col gap-3 {userRole === 'admin'
-		? 'pb-[calc(9.5rem+env(safe-area-inset-bottom))]'
-		: 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}"
+		? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]'
+		: 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]'}"
 >
 	<CheckInServiceHeader
 		{displayedService}
@@ -279,15 +292,32 @@
 				role="alert"
 				class="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--danger-fill)] px-3.5 py-2.5 text-xs font-bold text-[var(--danger-ink)] shadow-[var(--shadow-md)]"
 			>
-				<span>{actionError}</span>
-				<button
-					type="button"
-					aria-label="Dismiss error"
-					onclick={() => (actionError = null)}
-					class="nb-btn min-h-11 min-w-11 shrink-0 bg-[var(--surface-card)] text-[var(--ink-primary)]"
-				>
-					<Icon name="x" size={14} />
-				</button>
+				<span class="min-w-0 flex-1">{actionError}</span>
+				<div class="flex shrink-0 items-center gap-1.5">
+					{#if retryAction}
+						<button
+							type="button"
+							onclick={() => {
+								const retry = retryAction;
+								if (retry) void retry();
+							}}
+							class="nb-btn min-h-11 bg-[var(--surface-card)] px-3 text-xs font-extrabold text-[var(--ink-primary)]"
+						>
+							Retry
+						</button>
+					{/if}
+					<button
+						type="button"
+						aria-label="Dismiss error"
+						onclick={() => {
+							actionError = null;
+							retryAction = null;
+						}}
+						class="nb-btn min-h-11 min-w-11 shrink-0 bg-[var(--surface-card)] text-[var(--ink-primary)]"
+					>
+						<Icon name="x" size={14} />
+					</button>
+				</div>
 			</div>
 		{/if}
 
@@ -338,29 +368,6 @@
 				</div>
 			</div>
 		{/if}
-	</div>
-{/if}
-
-{#if displayedService}
-	<div
-		class="pointer-events-none fixed inset-x-0 z-30 mx-auto flex max-w-xl justify-end px-4 {userRole ===
-		'admin'
-			? undoToast || statusToast || actionError
-				? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]'
-				: 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
-			: undoToast || statusToast || actionError
-				? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
-				: 'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]'}"
-	>
-		<button
-			type="button"
-			onclick={() => openQuickVisitor('')}
-			class="nb-btn-primary pointer-events-auto min-h-13 gap-1.5 rounded-full px-5 text-sm font-extrabold"
-			style="box-shadow: var(--shadow-md);"
-		>
-			<Icon name="plus" size={17} />
-			<span>Visitor</span>
-		</button>
 	</div>
 {/if}
 

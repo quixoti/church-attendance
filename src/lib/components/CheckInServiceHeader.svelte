@@ -56,7 +56,7 @@
 							{displayedService.eventTypeName}
 						</span>
 						<span
-							class="shrink-0 rounded-md border-2 border-[var(--surface-border)] px-2 py-0.5 text-[10px] font-extrabold uppercase {displayedService.status ===
+							class="shrink-0 rounded-md border border-[var(--card-border)] px-2 py-0.5 text-[11px] font-extrabold uppercase {displayedService.status ===
 							'open'
 								? 'bg-[var(--accent-soft)] text-[var(--ink-primary)]'
 								: 'bg-[var(--surface-subtle)] text-[var(--ink-muted)]'}"
@@ -75,16 +75,16 @@
 			</button>
 
 			<div
-				class="shrink-0 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--accent-main)] px-3.5 py-1.5 text-center text-[var(--on-accent)] shadow-[var(--shadow-sm)]"
+				class="shrink-0 rounded-xl border-2 border-[var(--accent-border)] bg-[var(--accent-soft)] px-3.5 py-1.5 text-center text-[var(--ink-primary)]"
 			>
 				<p class="tnum font-display text-xl leading-none font-extrabold">{presentCount}</p>
-				<p class="mt-0.5 text-[10px] font-extrabold uppercase">Present</p>
+				<p class="mt-0.5 text-[11px] font-extrabold uppercase">Present</p>
 			</div>
 		</div>
 
 		{#if needsTodayBanner && suggestedEventType}
 			<div
-				class="mt-3 flex items-center justify-between gap-2.5 border-t-2 border-[var(--surface-border)] pt-3"
+				class="mt-3 flex items-center justify-between gap-2.5 border-t border-[var(--card-border)] pt-3"
 			>
 				<div class="min-w-0">
 					<p class="tnum text-xs font-bold">

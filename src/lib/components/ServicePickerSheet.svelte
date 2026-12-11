@@ -108,7 +108,7 @@
 			<!-- End-of-Service Confirmation Drawer Section -->
 			{#if activeService}
 				<div
-					class="mt-4 rounded-xl border-2 border-[var(--surface-border)] p-4 {confirmCloseExpanded
+					class="mt-4 rounded-xl border border-[var(--card-border)] p-4 {confirmCloseExpanded
 						? 'bg-[var(--gold-fill)] text-[var(--gold-ink)]'
 						: activeService.status === 'open'
 							? 'bg-[var(--accent-soft)] text-[var(--ink-primary)]'
@@ -147,7 +147,7 @@
 								<span>Wrap Up &amp; Close Service</span>
 							</button>
 						{:else}
-							<div class="mt-3 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-card)] p-3 text-[var(--ink-primary)]">
+							<div class="mt-3 rounded-xl border border-[var(--card-border)] bg-[var(--surface-card)] p-3 text-[var(--ink-primary)]">
 								<p class="text-xs leading-relaxed">
 									{#if activeService.closeBehavior === 'present_only'}
 										<strong class="tnum">{presentCount} present</strong> will be locked. This event is
@@ -194,7 +194,7 @@
 
 			<!-- Open / Switch Date -->
 			<form
-				class="mt-4 rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-4"
+				class="mt-4 rounded-xl bg-[var(--surface-subtle)] p-4"
 				onsubmit={handleCreate}
 			>
 				<h3 class="text-sm font-extrabold">Open Another Event or Date</h3>

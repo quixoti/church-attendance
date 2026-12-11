@@ -27,15 +27,15 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 	const themes: Array<{ id: ThemePreference; label: string; desc: string }> = [
 		{ id: 'stationery', label: 'Warm Paper', desc: 'Cream & ink' },
 		{ id: 'poster', label: 'High-Voltage', desc: 'Stark B&W' },
-		{ id: 'dark', label: 'Charcoal', desc: 'Night mode' },
+		{ id: 'dark', label: 'AMOLED', desc: 'True black' },
 		{ id: 'system', label: 'System', desc: 'Auto match' }
 	];
 
-	const accents: Array<{ id: AccentPreference; label: string; swatch: string }> = [
-		{ id: 'emerald', label: 'Emerald', swatch: '#047857' },
-		{ id: 'cobalt', label: 'Cobalt', swatch: '#2563EB' },
-		{ id: 'lime', label: 'Lime', swatch: '#84CC16' },
-		{ id: 'vermilion', label: 'Vermilion', swatch: '#EA580C' }
+	const accents: Array<{ id: AccentPreference; label: string }> = [
+		{ id: 'emerald', label: 'Emerald' },
+		{ id: 'cobalt', label: 'Cobalt' },
+		{ id: 'lime', label: 'Lime' },
+		{ id: 'vermilion', label: 'Vermilion' }
 	];
 
 	function dismiss() {
@@ -60,7 +60,9 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 </script>
 
 <SheetDialog {open} labelledBy="prefs-title" onClose={dismiss}>
-	<div class="flex items-center justify-between gap-3 border-b-2 border-[var(--surface-border)] pb-3">
+	<div
+		class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-3 border-b-2 border-[var(--card-border)] bg-[var(--surface-card)] px-4 pt-4 pb-2.5 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5"
+	>
 		<div>
 			<h2 id="prefs-title" class="text-xl font-extrabold">Doorway Preferences</h2>
 			<p class="text-xs font-medium text-[var(--ink-muted)]">Saved locally on this phone</p>
@@ -75,17 +77,17 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 		</button>
 	</div>
 
-	<div class="mt-4 flex flex-col gap-5">
+	<div class="flex flex-col gap-3">
 		<!-- Group 1: Style & Bold Accents -->
-		<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5">
+		<div class="rounded-xl bg-[var(--surface-subtle)] p-3">
 			<h3 class="text-xs font-extrabold tracking-wider uppercase">Surface Style</h3>
-			<div class="mt-2 grid grid-cols-2 gap-2">
+			<div class="mt-1.5 grid grid-cols-2 gap-1.5">
 				{#each themes as t (t.id)}
 					<button
 						type="button"
 						aria-pressed={doorwayPrefs.value.theme === t.id}
 						onclick={() => doorwayPrefs.update({ theme: t.id })}
-						class="nb-btn flex min-h-12 flex-col items-start justify-center px-3 py-1.5 text-left {doorwayPrefs
+						class="nb-btn flex min-h-11 flex-col items-start justify-center px-3 py-1 text-left {doorwayPrefs
 							.value.theme === t.id
 							? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
 							: 'bg-[var(--surface-card)]'}"
@@ -96,21 +98,23 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 				{/each}
 			</div>
 
-			<h3 class="mt-4 text-xs font-extrabold tracking-wider uppercase">Bold Accent</h3>
-			<div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<h3 class="mt-3 text-xs font-extrabold tracking-wider uppercase">Bold Accent</h3>
+			<div class="mt-1.5 grid grid-cols-4 gap-1.5">
 				{#each accents as a (a.id)}
+					{@const isSelected = doorwayPrefs.value.accent === a.id}
 					<button
 						type="button"
-						aria-pressed={doorwayPrefs.value.accent === a.id}
+						aria-pressed={isSelected}
 						onclick={() => doorwayPrefs.update({ accent: a.id })}
-						class="nb-btn flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[11px] font-extrabold {doorwayPrefs
-							.value.accent === a.id
-							? 'bg-[var(--accent-soft)] text-[var(--ink-primary)]'
+						class="nb-btn flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[11px] font-extrabold {isSelected
+							? 'bg-[var(--accent-main)] text-[var(--on-accent)]'
 							: 'bg-[var(--surface-card)]'}"
 					>
 						<span
-							class="h-4 w-4 rounded-full border-2 border-[var(--surface-border)]"
-							style:background-color={a.swatch}
+							class="h-3.5 w-3.5 rounded-full border-2 {isSelected
+								? 'border-[var(--on-accent)]'
+								: 'border-[var(--card-border)]'}"
+							style:background-color={doorwayPrefs.getAccentSwatch(a.id)}
 						></span>
 						<span>{a.label}</span>
 					</button>
@@ -119,10 +123,10 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 		</div>
 
 		<!-- Group 2: Layout & Touch -->
-		<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5">
-			<div class="grid grid-cols-2 gap-3">
+		<div class="rounded-xl bg-[var(--surface-subtle)] p-3">
+			<div class="grid grid-cols-2 gap-2.5">
 				<div>
-					<h3 class="mb-2 text-xs font-extrabold tracking-wider uppercase">Text Scale</h3>
+					<h3 class="mb-1.5 text-xs font-extrabold tracking-wider uppercase">Text Scale</h3>
 					<div class="grid grid-cols-2 gap-1.5">
 						{#each [
 							{ id: 'normal', label: 'Normal' },
@@ -143,7 +147,7 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 				</div>
 
 				<div>
-					<h3 class="mb-2 text-xs font-extrabold tracking-wider uppercase">Card Density</h3>
+					<h3 class="mb-1.5 text-xs font-extrabold tracking-wider uppercase">Card Density</h3>
 					<div class="grid grid-cols-2 gap-1.5">
 						{#each [
 							{ id: 'comfortable', label: 'Comfy' },
@@ -164,10 +168,10 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 				</div>
 			</div>
 
-			<h3 class="mt-4 mb-2 text-xs font-extrabold tracking-wider uppercase">
+			<h3 class="mt-3 mb-1.5 text-xs font-extrabold tracking-wider uppercase">
 				Default Check-In View
 			</h3>
-			<div class="grid grid-cols-2 gap-2">
+			<div class="grid grid-cols-2 gap-1.5">
 				{#each [
 					{ id: 'families', label: 'Families View' },
 					{ id: 'az', label: 'A–Z View' }
@@ -186,7 +190,7 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 			</div>
 
 			<label
-				class="mt-3 flex min-h-12 cursor-pointer items-center justify-between rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-card)] px-3.5"
+				class="mt-2.5 flex min-h-11 cursor-pointer items-center justify-between rounded-xl border border-[var(--card-border)] bg-[var(--surface-card)] px-3"
 			>
 				<span class="text-xs font-bold">Haptic tap feedback</span>
 				<input
@@ -199,12 +203,9 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 		</div>
 
 		{#if user.role === 'admin' && onOpenSetup}
-			<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-subtle)] p-3.5">
+			<div class="rounded-xl bg-[var(--surface-subtle)] p-3">
 				<h3 class="text-xs font-extrabold tracking-wider uppercase">Church Setup</h3>
-				<p class="mt-0.5 text-xs font-medium text-[var(--ink-muted)]">
-					Configure weekly services, team volunteers &amp; CSV imports
-				</p>
-				<div class="mt-2.5 grid grid-cols-3 gap-2">
+				<div class="mt-1.5 grid grid-cols-3 gap-1.5">
 					<button
 						type="button"
 						onclick={() => onOpenSetup('events')}
@@ -231,7 +232,7 @@ import type { AccentPreference, DensityPreference, ScalePreference, ThemePrefere
 		{/if}
 
 		<!-- Group 3: Account + Unsynced Outbox Guard -->
-		<div class="rounded-xl border-2 border-[var(--surface-border)] bg-[var(--surface-card)] p-4">
+		<div class="rounded-xl bg-[var(--surface-subtle)] p-3">
 			<div class="flex items-center justify-between gap-3">
 				<div class="min-w-0">
 					<p class="truncate text-sm font-extrabold">{user.displayName}</p>

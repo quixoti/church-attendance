@@ -25,29 +25,29 @@ const ACCENT_PALETTES: Record<AccentPreference, AccentPalette> = {
 	emerald: {
 		stationery: { main: '#047857', soft: '#D1FAE5', on: '#FFFFFF' },
 		poster: { main: '#00A843', soft: '#BBF7D0', on: '#000000' },
-		dark: { main: '#34D399', soft: '#064E3B', on: '#052E16' }
+		dark: { main: '#34D399', soft: '#064E3B', on: '#000000' }
 	},
 	cobalt: {
 		stationery: { main: '#1D4ED8', soft: '#DBEAFE', on: '#FFFFFF' },
 		poster: { main: '#2563EB', soft: '#BFDBFE', on: '#FFFFFF' },
-		dark: { main: '#60A5FA', soft: '#172554', on: '#0F172A' }
+		dark: { main: '#60A5FA', soft: '#172554', on: '#000000' }
 	},
 	lime: {
 		stationery: { main: '#4D7C0F', soft: '#ECFCCB', on: '#FFFFFF' },
 		poster: { main: '#A3E635', soft: '#ECFCCB', on: '#000000' },
-		dark: { main: '#A3E635', soft: '#1A2E05', on: '#090D04' }
+		dark: { main: '#A3E635', soft: '#1A2E05', on: '#000000' }
 	},
 	vermilion: {
 		stationery: { main: '#C2410C', soft: '#FFEDD5', on: '#FFFFFF' },
 		poster: { main: '#FF5500', soft: '#FED7AA', on: '#000000' },
-		dark: { main: '#FB923C', soft: '#431407', on: '#180802' }
+		dark: { main: '#FB923C', soft: '#431407', on: '#000000' }
 	}
 };
 
 const THEME_META_COLOR: Record<'stationery' | 'poster' | 'dark', string> = {
 	stationery: '#FAF7F2',
 	poster: '#FFFFFF',
-	dark: '#111113'
+	dark: '#000000'
 };
 
 const DEFAULT_PREFERENCES: DoorwayPreferences = {
@@ -61,7 +61,13 @@ const DEFAULT_PREFERENCES: DoorwayPreferences = {
 
 class PreferencesStore {
 	value = $state<DoorwayPreferences>({ ...DEFAULT_PREFERENCES });
+	resolvedTheme = $state<'stationery' | 'poster' | 'dark'>('stationery');
 	private initialized = false;
+
+	getAccentSwatch(accent: AccentPreference): string {
+		const palette = ACCENT_PALETTES[accent] ?? ACCENT_PALETTES.emerald;
+		return palette[this.resolvedTheme].main;
+	}
 
 	init(): void {
 		if (typeof window === 'undefined') {return;}
@@ -143,6 +149,7 @@ class PreferencesStore {
 					: 'stationery'
 				: this.value.theme;
 
+		this.resolvedTheme = resolvedTheme;
 		root.dataset.theme = resolvedTheme;
 		root.dataset.scale = this.value.scale;
 
