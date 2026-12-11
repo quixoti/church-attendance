@@ -10,5 +10,5 @@ export const GET: RequestHandler = async (event) => {
 
 	const db = getDbOrThrow(event);
 	const payload = await getBootstrapSyncPayload(db, user);
-	return json(payload);
+	return json(payload, { headers: { 'Cache-Control': 'no-store' } });
 };

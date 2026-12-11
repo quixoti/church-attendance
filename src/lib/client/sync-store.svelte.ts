@@ -1,5 +1,6 @@
 import { apiJson, readResponseError } from '$lib/client/api';
 import {
+	applyMutationsToSnapshot,
 	buildCheckInViewModel,
 	logKey,
 	projectCheckInState,
@@ -227,6 +228,7 @@ export class SyncStore {
 		if (!this.online) {return 'offline';}
 		if (this.syncing) {return 'syncing';}
 		if (this.outbox.length > 0 && this.lastError) {return 'sync_error';}
+		if (this.outbox.length > 0) {return 'syncing';}
 		if (this.wsConnected) {return 'live';}
 		return 'synced';
 	});
@@ -242,6 +244,9 @@ export class SyncStore {
 	private pingTimer: ReturnType<typeof setInterval> | null = null;
 	private reconnectAttempts = 0;
 	private flushPromise: Promise<void> | null = null;
+	private bootstrapPromise: Promise<void> | null = null;
+	private bootstrapDirty = false;
+	private mutationEpoch = 0;
 	private authEpoch = 0;
 
 	constructor(deps: SyncStoreDependencies) {
@@ -351,25 +356,62 @@ export class SyncStore {
 
 	async refreshBootstrap(): Promise<void> {
 		if (!this.env.canRun() || !this.env.isOnline()) {return;}
-		const epochAtStart = this.authEpoch;
+		if (this.bootstrapPromise) {
+			this.bootstrapDirty = true;
+			return this.bootstrapPromise;
+		}
+
+		const run = this.executeRefreshLoop();
+		this.bootstrapPromise = run;
 		try {
-			const res = await this.transport.fetchBootstrap();
-			if (res.kind === 'unauthorized') {
-				this.markAuthExpired();
+			await run;
+		} finally {
+			this.bootstrapPromise = null;
+		}
+	}
+
+	private async executeRefreshLoop(): Promise<void> {
+		do {
+			this.bootstrapDirty = false;
+			if (this.outbox.length > 0 || this.flushPromise) {
+				// Let the active or pending outbox flush finish first; it will trigger
+				// a fresh bootstrap once all queued mutations have landed on the server.
 				return;
 			}
-			if (res.kind !== 'ok' || this.authEpoch !== epochAtStart) {return;}
-			this.snapshot = res.data;
-			this.authExpired = false;
-			this.lastError = null;
-			await this.persistence.saveSnapshot(res.data);
-		} catch {
-			// Offline or transient network blip; keep cached snapshot.
-		}
+			const authEpochAtStart = this.authEpoch;
+			const mutationEpochAtStart = this.mutationEpoch;
+			try {
+				const res = await this.transport.fetchBootstrap();
+				if (res.kind === 'unauthorized') {
+					this.markAuthExpired();
+					return;
+				}
+				if (res.kind !== 'ok' || this.authEpoch !== authEpochAtStart) {return;}
+
+				// Discard any snapshot fetched before or during a local mutation queue/flush
+				// so a stale pre-undo server state never overwrites the outbox-emptied UI.
+				if (this.mutationEpoch !== mutationEpochAtStart) {
+					if (this.outbox.length > 0 || this.flushPromise) {
+						return;
+					}
+					this.bootstrapDirty = true;
+					continue;
+				}
+
+				this.snapshot = res.data;
+				this.authExpired = false;
+				this.lastError = null;
+				await this.persistence.saveSnapshot(res.data);
+			} catch {
+				// Offline or transient network blip; keep cached snapshot.
+				return;
+			}
+		} while (this.bootstrapDirty && this.env.canRun() && this.env.isOnline() && !this.authExpired);
 	}
 
 	private async appendAndSync(entries: Array<QueuedMutationEntry>): Promise<void> {
 		if (entries.length === 0) {return;}
+		this.mutationEpoch += 1;
 		this.outbox = [...this.outbox, ...entries];
 		await this.persistence.enqueueMutations(entries);
 		if (this.online && !this.authExpired) {
@@ -455,17 +497,27 @@ export class SyncStore {
 	}
 
 	async flushOutbox(): Promise<void> {
-		if (this.flushPromise) {
-			return this.flushPromise;
+		while (this.flushPromise) {
+			await this.flushPromise;
+			if (!this.online || this.outbox.length === 0 || this.authExpired) {return;}
 		}
 		if (!this.online || this.outbox.length === 0 || this.authExpired) {return;}
 
-		const run = this.executeFlushLoop();
+		let sentAny = false;
+		const run = this.executeFlushLoop(() => {
+			sentAny = true;
+		});
 		this.flushPromise = run;
 		try {
 			await run;
 		} finally {
 			this.flushPromise = null;
+		}
+
+		// Run bootstrap refresh outside flushPromise so new taps made during refresh
+		// flush immediately instead of blocking behind the snapshot GET.
+		if (sentAny && this.online && this.outbox.length === 0 && !this.authExpired) {
+			await this.refreshBootstrap();
 		}
 	}
 
@@ -480,7 +532,7 @@ export class SyncStore {
 		}, 2500);
 	}
 
-	private async executeFlushLoop(): Promise<void> {
+	private async executeFlushLoop(onBatchSent: () => void): Promise<void> {
 		this.syncing = true;
 		if (this.retryFlushTimer) {
 			this.env.clearTimeout(this.retryFlushTimer);
@@ -488,7 +540,6 @@ export class SyncStore {
 		}
 
 		let shouldRetryBackoff = false;
-		let sentAny = false;
 		try {
 			while (this.online && this.outbox.length > 0 && !this.authExpired) {
 				const batch = [...this.outbox];
@@ -509,16 +560,20 @@ export class SyncStore {
 				}
 
 				const sentIds = batch.map((b) => b.id);
+				this.mutationEpoch += 1;
 				await this.persistence.removeQueuedMutations(sentIds);
 				const sentSet = new Set(sentIds);
+				const nextSnapshot = applyMutationsToSnapshot(this.snapshot, batch);
+				if (nextSnapshot) {
+					this.snapshot = nextSnapshot;
+				}
 				this.outbox = this.outbox.filter((item) => !sentSet.has(item.id));
 				this.authExpired = false;
 				this.lastError = null;
-				sentAny = true;
-			}
-
-			if (sentAny && !this.authExpired) {
-				await this.refreshBootstrap();
+				onBatchSent();
+				if (nextSnapshot) {
+					await this.persistence.saveSnapshot(nextSnapshot);
+				}
 			}
 		} catch {
 			this.online = this.env.isOnline();
@@ -535,7 +590,9 @@ export class SyncStore {
 	}
 
 	async openService(eventTypeId: string, serviceDate: string): Promise<string | null> {
+		this.mutationEpoch += 1;
 		const id = await this.transport.openService(eventTypeId, serviceDate);
+		this.mutationEpoch += 1;
 		await this.refreshBootstrap();
 		return id;
 	}
@@ -550,13 +607,17 @@ export class SyncStore {
 				`Cannot close service while ${pendingForService} offline check-in${pendingForService === 1 ? '' : 's'} remain${pendingForService === 1 ? 's' : ''} unsynced. Retry sync first.`
 			);
 		}
+		this.mutationEpoch += 1;
 		const result = await this.transport.closeService(serviceId);
+		this.mutationEpoch += 1;
 		await this.refreshBootstrap();
 		return result;
 	}
 
 	async reopenService(serviceId: string): Promise<void> {
+		this.mutationEpoch += 1;
 		await this.transport.reopenService(serviceId);
+		this.mutationEpoch += 1;
 		await this.refreshBootstrap();
 	}
 
@@ -626,6 +687,8 @@ export class SyncStore {
 
 	async clearLocalData(): Promise<void> {
 		this.destroy();
+		this.mutationEpoch += 1;
+		this.bootstrapDirty = false;
 		this.snapshot = null;
 		this.outbox = [];
 		this.lastError = null;

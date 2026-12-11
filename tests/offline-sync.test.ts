@@ -100,7 +100,11 @@ function makeSnapshot(): BootstrapSnapshot {
 }
 
 function createHarness(
-	options: { online?: boolean; initialStoredSnapshot?: BootstrapSnapshot | null } = {}
+	options: {
+		online?: boolean;
+		initialStoredSnapshot?: BootstrapSnapshot | null;
+		fetchBootstrap?: () => Promise<SyncResponseResult<BootstrapSnapshot>>;
+	} = {}
 ) {
 	let storedSnapshot: BootstrapSnapshot | null = options.initialStoredSnapshot ?? null;
 	let storedOutbox: Array<QueuedMutationEntry> = [];
@@ -149,7 +153,9 @@ function createHarness(
 	};
 
 	const transport: SyncTransport = {
-		fetchBootstrap: vi.fn(async () => nextBootstrapResult),
+		fetchBootstrap: vi.fn(async () =>
+			options.fetchBootstrap ? options.fetchBootstrap() : nextBootstrapResult
+		),
 		pushMutations: vi.fn(async (mutations) => {
 			pushedBatches.push(mutations);
 			return nextPushResult;
@@ -439,6 +445,109 @@ describe('Deepened SyncStore doorway engine', () => {
 		expect(h.store.snapshot?.services).toHaveLength(2);
 		expect(h.getStoredSnapshot()?.syncedAt).toBe('2026-12-06T02:00:00Z');
 
+		h.store.destroy();
+	});
+
+	it('discards stale pre-undo bootstrap responses and drains unchecks queued mid-refresh', async () => {
+		const deferreds: Array<{
+			resolve: (res: SyncResponseResult<BootstrapSnapshot>) => void;
+		}> = [];
+		const baseSnapshot = makeSnapshot();
+		const presentSnapshot: BootstrapSnapshot = {
+			...baseSnapshot,
+			syncedAt: '2026-12-06T01:41:00Z',
+			attendanceLogs: [
+				...baseSnapshot.attendanceLogs,
+				{
+					id: 'l2',
+					serviceId: 's1',
+					memberId: 'm2',
+					status: 'present',
+					isLate: 0,
+					checkedInAt: '2026-12-06T01:41:00Z',
+					updatedAt: '2026-12-06T01:41:00Z'
+				}
+			]
+		};
+		const clearedSnapshot: BootstrapSnapshot = {
+			...baseSnapshot,
+			syncedAt: '2026-12-06T01:42:00Z'
+		};
+
+		const h = createHarness({
+			online: true,
+			fetchBootstrap: () =>
+				new Promise<SyncResponseResult<BootstrapSnapshot>>((resolve) => {
+					deferreds.push({ resolve });
+				})
+		});
+
+		await h.store.init(baseSnapshot);
+		// Resolve initial init() refresh with clean baseline.
+		expect(deferreds.length).toBe(1);
+		deferreds.shift()?.resolve({ kind: 'ok', data: baseSnapshot });
+		await Promise.resolve();
+
+		// 1. Tap m2 present -> push finishes, post-flush refreshBootstrap #1 is in flight.
+		await h.store.setPresent('s1', 'm2');
+		await vi.waitFor(() => {
+			expect(deferreds.length).toBe(1);
+		});
+		expect(h.store.getAttendanceLog('s1', 'm2')?.status).toBe('present');
+
+		// 2. While stale refresh #1 (which saw m2=present) is STILL in flight, user taps m2 to uncheck!
+		await h.store.clearCheckIn('s1', 'm2');
+		expect(h.store.getAttendanceLog('s1', 'm2')).toBeUndefined();
+
+		// Resolve stale refresh #1 with m2='present'. SyncStore must discard it because
+		// mutationEpoch advanced, trigger fresh refresh #2 after draining clear_checkin, and keep m2 unchecked!
+		deferreds.shift()?.resolve({ kind: 'ok', data: presentSnapshot });
+
+		await vi.waitFor(() => {
+			expect(h.pushedBatches.flat().map((m) => m.type)).toEqual(['set_present', 'clear_checkin']);
+			expect(deferreds.length).toBeGreaterThanOrEqual(1);
+		});
+
+		while (deferreds.length > 0) {
+			deferreds.shift()?.resolve({ kind: 'ok', data: clearedSnapshot });
+		}
+		await h.store.flushOutbox();
+
+		expect(h.store.outbox).toEqual([]);
+		expect(h.store.getAttendanceLog('s1', 'm2')).toBeUndefined();
+
+		// 3. Even if a WebSocket event starts a bootstrap before a subsequent uncheck completes,
+		// stale present payloads are rejected and never flip m2 back to present.
+		await h.store.setPresent('s1', 'm2');
+		await vi.waitFor(() => {
+			expect(deferreds.length).toBeGreaterThanOrEqual(1);
+		});
+		while (deferreds.length > 0) {
+			deferreds.shift()?.resolve({ kind: 'ok', data: presentSnapshot });
+		}
+		await vi.waitFor(() => {
+			expect(h.store.snapshot?.syncedAt).toBe(presentSnapshot.syncedAt);
+		});
+		expect(h.store.getAttendanceLog('s1', 'm2')?.status).toBe('present');
+
+		// Delayed WS notification arrives from set_present right before user unchecks m2.
+		h.emitSocketMessage({ type: 'attendance_updated', serviceId: 's1' });
+		await vi.waitFor(() => {
+			expect(deferreds.length).toBe(1);
+		});
+		await h.store.clearCheckIn('s1', 'm2');
+		deferreds.shift()?.resolve({ kind: 'ok', data: presentSnapshot });
+
+		await vi.waitFor(() => {
+			expect(h.store.outbox).toEqual([]);
+			expect(deferreds.length).toBeGreaterThanOrEqual(1);
+		});
+		while (deferreds.length > 0) {
+			deferreds.shift()?.resolve({ kind: 'ok', data: clearedSnapshot });
+		}
+		await Promise.resolve();
+
+		expect(h.store.getAttendanceLog('s1', 'm2')).toBeUndefined();
 		h.store.destroy();
 	});
 });

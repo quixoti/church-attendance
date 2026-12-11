@@ -150,6 +150,24 @@ export function projectCheckInState(
 	return { households, members, logsByServiceAndMember };
 }
 
+/**
+ * Folds newly committed mutations into the cached snapshot atomically as they leave
+ * the outbox so UI state never flickers back to pre-tap state before refreshBootstrap completes.
+ */
+export function applyMutationsToSnapshot(
+	snapshot: BootstrapSnapshot | null,
+	entries: Array<QueuedMutationEntry>
+): BootstrapSnapshot | null {
+	if (!snapshot || entries.length === 0) {return snapshot;}
+	const projected = projectCheckInState(snapshot, entries);
+	return {
+		...snapshot,
+		households: projected.households,
+		members: projected.members,
+		attendanceLogs: Array.from(projected.logsByServiceAndMember.values())
+	};
+}
+
 export interface DefaultServicePick {
 	activeService: ServiceItem | null;
 	suggestedEventType: EventTypeItem | null;
