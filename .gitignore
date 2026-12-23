@@ -16,3 +16,4 @@ coverage
 .playwright-cli/
 .claude/
 .impeccable/
+graphify-out/
