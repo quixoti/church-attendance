@@ -1,7 +1,11 @@
 import type { AuthUser } from '../auth/sessions';
 import type { SqlDb, SqlPrepared } from '../db/client';
 import { HttpError } from '../http-error';
-import { computeIsLate } from '$lib/shared/attendance-rules';
+import {
+	computeIsLate,
+	resolveClearedCheckInOutcome,
+	resolveInferredOutcome
+} from '$lib/shared/attendance-rules';
 import { normalizeMessengerHandle } from '$lib/shared/contact';
 import type {
 	AttendanceLogItem,
@@ -170,58 +174,59 @@ export async function openOrGetService(
 	return { service, created };
 }
 
-async function queryAbsentEligibility(
+async function loadAssignedMemberSet(
 	db: SqlDb,
-	service: ServiceDetailRow,
-	targetMemberId: string | null = null
-): Promise<Array<{ memberId: string; isSnoozed: number }>> {
-	if (service.closeBehavior !== 'infer_absent') {
-		return [];
+	service: ServiceDetailRow
+): Promise<Set<string> | null> {
+	if (service.audienceScope !== 'assigned_group') {
+		return null;
+	}
+	const res = await db
+		.prepare('SELECT member_id AS memberId FROM event_type_members WHERE event_type_id = ?1')
+		.bind(service.eventTypeId)
+		.all<{ memberId: string }>();
+	return new Set(res.results.map((r) => r.memberId));
+}
+
+async function loadActiveSnoozedSet(
+	db: SqlDb,
+	serviceDate: string,
+	eventTypeId: string,
+	memberIds: Array<string> | null = null
+): Promise<Set<string>> {
+	if (memberIds !== null && memberIds.length === 0) {
+		return new Set();
+	}
+	if (memberIds === null) {
+		const res = await db
+			.prepare(
+				`SELECT DISTINCT member_id AS memberId
+				 FROM member_snoozes
+				 WHERE snoozed_until >= ?1
+					AND (event_type_id IS NULL OR event_type_id = ?2)`
+			)
+			.bind(serviceDate, eventTypeId)
+			.all<{ memberId: string }>();
+		return new Set(res.results.map((r) => r.memberId));
 	}
 
-	const res = await db
-		.prepare(
-			`SELECT
-				m.id AS memberId,
-				EXISTS (
-					SELECT 1
-					FROM member_snoozes ms
-					WHERE ms.member_id = m.id
-						AND ms.snoozed_until >= ?2
-						AND (ms.event_type_id IS NULL OR ms.event_type_id = ?3)
-				) AS isSnoozed
-			 FROM members m
-			 WHERE m.is_active = 1
-				AND (m.role = 'member' OR (?4 = 1 AND m.role = 'regular_visitor'))
-				AND (
-					?5 = 'all_eligible'
-					OR EXISTS (
-						SELECT 1 FROM event_type_members etm
-						WHERE etm.event_type_id = ?3 AND etm.member_id = m.id
-					)
-				)
-				AND (
-					(?6 IS NOT NULL AND m.id = ?6)
-					OR (
-						?6 IS NULL
-						AND NOT EXISTS (
-							SELECT 1 FROM attendance_logs al
-							WHERE al.service_id = ?1 AND al.member_id = m.id
-						)
-					)
-				)`
-		)
-		.bind(
-			service.id,
-			service.serviceDate,
-			service.eventTypeId,
-			service.includeRegularVisitors,
-			service.audienceScope,
-			targetMemberId
-		)
-		.all<{ memberId: string; isSnoozed: number }>();
-
-	return res.results;
+	const snoozed = new Set<string>();
+	for (let i = 0; i < memberIds.length; i += 88) {
+		const chunk = memberIds.slice(i, i + 88);
+		const placeholders = chunk.map((_, idx) => `?${idx + 3}`).join(', ');
+		const res = await db
+			.prepare(
+				`SELECT DISTINCT member_id AS memberId
+				 FROM member_snoozes
+				 WHERE snoozed_until >= ?1
+					AND (event_type_id IS NULL OR event_type_id = ?2)
+					AND member_id IN (${placeholders})`
+			)
+			.bind(serviceDate, eventTypeId, ...chunk)
+			.all<{ memberId: string }>();
+		for (const row of res.results) {snoozed.add(row.memberId);}
+	}
+	return snoozed;
 }
 
 export async function closeService(
@@ -238,21 +243,47 @@ export async function closeService(
 	const nowIso = new Date().toISOString();
 	let markedAbsent = 0;
 	let markedExcused = 0;
+	const statements: Array<SqlPrepared> = [];
 
-	const eligible = await queryAbsentEligibility(db, service);
-	const statements = eligible.map((row) => {
-		const status = row.isSnoozed ? 'excused' : 'absent';
-		if (row.isSnoozed) {markedExcused += 1;}
-		else {markedAbsent += 1;}
+	if (service.closeBehavior === 'infer_absent') {
+		const [membersRes, existingLogsRes, assignedMemberIds, snoozedMemberIds] = await Promise.all([
+			db
+				.prepare(
+					'SELECT id, role, is_active AS isActive FROM members WHERE is_active = 1'
+				)
+				.all<Pick<MemberItem, 'id' | 'role' | 'isActive'>>(),
+			db
+				.prepare('SELECT member_id AS memberId FROM attendance_logs WHERE service_id = ?1')
+				.bind(service.id)
+				.all<{ memberId: string }>(),
+			loadAssignedMemberSet(db, service),
+			loadActiveSnoozedSet(db, service.serviceDate, service.eventTypeId)
+		]);
 
-		return db
-			.prepare(
-				`INSERT OR IGNORE INTO attendance_logs
-				 (id, service_id, member_id, status, is_late, checked_in_at, updated_by, updated_at)
-				 VALUES (?1, ?2, ?3, ?4, 0, NULL, ?5, ?6)`
-			)
-			.bind(crypto.randomUUID(), service.id, row.memberId, status, actor.id, nowIso);
-	});
+		const existingMemberIds = new Set(existingLogsRes.results.map((r) => r.memberId));
+		for (const member of membersRes.results) {
+			if (existingMemberIds.has(member.id)) {continue;}
+			const status = resolveInferredOutcome(
+				member,
+				service,
+				assignedMemberIds,
+				snoozedMemberIds.has(member.id)
+			);
+			if (!status) {continue;}
+			if (status === 'excused') {markedExcused += 1;}
+			else {markedAbsent += 1;}
+
+			statements.push(
+				db
+					.prepare(
+						`INSERT OR IGNORE INTO attendance_logs
+						 (id, service_id, member_id, status, is_late, checked_in_at, updated_by, updated_at)
+						 VALUES (?1, ?2, ?3, ?4, 0, NULL, ?5, ?6)`
+					)
+					.bind(crypto.randomUUID(), service.id, member.id, status, actor.id, nowIso)
+			);
+		}
+	}
 
 	if (statements.length > 0) {
 		await db.batch(statements);
@@ -316,17 +347,25 @@ export async function reopenService(
 	return updated;
 }
 
-async function isMemberEligibleForAbsent(
+async function loadMembersRuleByIds(
 	db: SqlDb,
-	service: ServiceDetailRow,
-	memberId: string
-): Promise<{ eligible: boolean; snoozed: boolean }> {
-	const rows = await queryAbsentEligibility(db, service, memberId);
-	const row = rows[0];
-	return {
-		eligible: Boolean(row),
-		snoozed: Boolean(row?.isSnoozed)
-	};
+	memberIds: Array<string>
+): Promise<Map<string, Pick<MemberItem, 'id' | 'role' | 'isActive'>>> {
+	const map = new Map<string, Pick<MemberItem, 'id' | 'role' | 'isActive'>>();
+	for (let i = 0; i < memberIds.length; i += 90) {
+		const chunk = memberIds.slice(i, i + 90);
+		const placeholders = chunk.map((_, idx) => `?${idx + 1}`).join(', ');
+		const res = await db
+			.prepare(
+				`SELECT id, role, is_active AS isActive
+				 FROM members
+				 WHERE id IN (${placeholders})`
+			)
+			.bind(...chunk)
+			.all<Pick<MemberItem, 'id' | 'role' | 'isActive'>>();
+		for (const row of res.results) {map.set(row.id, row);}
+	}
+	return map;
 }
 
 async function loadSeenMutationIds(db: SqlDb, mutationIds: Array<string>): Promise<Set<string>> {
@@ -387,10 +426,10 @@ export async function applyAttendanceMutations(
 		loadServicesByIds(db, uniqueServiceIds)
 	]);
 
-	// Resolve eligibility in parallel for any closed-service clear_checkin mutations.
+	// Resolve cleared outcomes using the shared Check-In rules module for closed `infer_absent` services.
 	const clearTargets: Array<{
 		mut: Extract<AttendanceMutation, { type: 'clear_checkin' }>;
-		service: NonNullable<ReturnType<typeof servicesById.get>>;
+		service: ServiceDetailRow;
 	}> = [];
 	for (const mut of mutations) {
 		if (mut.type !== 'clear_checkin') {continue;}
@@ -399,13 +438,42 @@ export async function applyAttendanceMutations(
 			clearTargets.push({ mut, service: svc });
 		}
 	}
-	const eligibilityEntries = await Promise.all(
-		clearTargets.map(async ({ mut, service }) => {
-			const status = await isMemberEligibleForAbsent(db, service, mut.memberId);
-			return [`${mut.serviceId}:${mut.memberId}`, status] as const;
-		})
-	);
-	const eligibilityByKey = new Map(eligibilityEntries);
+	const clearedOutcomeByKey = new Map<string, 'absent' | 'excused' | null>();
+	if (clearTargets.length > 0) {
+		const targetMemberIds = Array.from(new Set(clearTargets.map((t) => t.mut.memberId)));
+		const targetServices = Array.from(
+			new Map(clearTargets.map((t) => [t.service.id, t.service])).values()
+		);
+		const [membersById, assignedEntries, snoozedEntries] = await Promise.all([
+			loadMembersRuleByIds(db, targetMemberIds),
+			Promise.all(
+				targetServices.map(async (svc) => [svc.id, await loadAssignedMemberSet(db, svc)] as const)
+			),
+			Promise.all(
+				targetServices.map(
+					async (svc) =>
+						[
+							svc.id,
+							await loadActiveSnoozedSet(db, svc.serviceDate, svc.eventTypeId, targetMemberIds)
+						] as const
+				)
+			)
+		]);
+		const assignedByService = new Map(assignedEntries);
+		const snoozedByService = new Map(snoozedEntries);
+
+		for (const { mut, service } of clearTargets) {
+			const member = membersById.get(mut.memberId);
+			const isSnoozed = snoozedByService.get(service.id)?.has(mut.memberId) ?? false;
+			const outcome = resolveClearedCheckInOutcome(
+				member,
+				service,
+				assignedByService.get(service.id) ?? null,
+				isSnoozed
+			);
+			clearedOutcomeByKey.set(`${mut.serviceId}:${mut.memberId}`, outcome);
+		}
+	}
 
 	const results: Array<MutationResult> = [];
 	const serviceSet = new Set<string>();
@@ -459,8 +527,8 @@ export async function applyAttendanceMutations(
 			);
 			serviceSet.add(mut.serviceId);
 		} else if (mut.type === 'clear_checkin') {
-			const elig = eligibilityByKey.get(`${mut.serviceId}:${mut.memberId}`);
-			if (service.status === 'closed' && elig?.eligible) {
+			const clearedStatus = clearedOutcomeByKey.get(`${mut.serviceId}:${mut.memberId}`) ?? null;
+			if (clearedStatus) {
 				statements.push(
 					db
 						.prepare(
@@ -468,13 +536,7 @@ export async function applyAttendanceMutations(
 							 SET status = ?3, is_late = 0, checked_in_at = NULL, updated_by = ?4, updated_at = ?5
 							 WHERE service_id = ?1 AND member_id = ?2`
 						)
-						.bind(
-							mut.serviceId,
-							mut.memberId,
-							elig.snoozed ? 'excused' : 'absent',
-							actor.id,
-							nowIso
-						)
+						.bind(mut.serviceId, mut.memberId, clearedStatus, actor.id, nowIso)
 				);
 			} else {
 				statements.push(

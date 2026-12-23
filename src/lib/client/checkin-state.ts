@@ -1,4 +1,9 @@
-import { computeIsLate, isMemberExpectedForService } from '$lib/shared/attendance-rules';
+import {
+	buildAssignedMemberSet,
+	computeIsLate,
+	isMemberExpectedForService,
+	resolveClearedCheckInOutcome
+} from '$lib/shared/attendance-rules';
 import { normalizeMessengerHandle } from '$lib/shared/contact';
 import type {
 	AttendanceLogItem,
@@ -67,7 +72,16 @@ export function projectCheckInState(
 	}
 
 	const householdIds = new Set(households.map((h) => h.id));
-	const memberIds = new Set(members.map((m) => m.id));
+	const membersById = new Map(members.map((m) => [m.id, m]));
+	const eventTypeMembers = snapshot?.eventTypeMembers ?? [];
+	const assignedCache = new Map<string, Set<string> | null>();
+	const getAssigned = (service: ServiceItem | undefined) => {
+		if (!service) {return null;}
+		if (!assignedCache.has(service.id)) {
+			assignedCache.set(service.id, buildAssignedMemberSet(service, eventTypeMembers));
+		}
+		return assignedCache.get(service.id) ?? null;
+	};
 
 	for (const entry of outbox) {
 		const mut = entry.mutation;
@@ -86,13 +100,15 @@ export function projectCheckInState(
 			});
 		} else if (mut.type === 'clear_checkin') {
 			const service = servicesById.get(mut.serviceId);
+			const member = membersById.get(mut.memberId);
 			const key = logKey(mut.serviceId, mut.memberId);
-			if (service?.status === 'closed' && service.closeBehavior === 'infer_absent') {
+			const inferred = resolveClearedCheckInOutcome(member, service, getAssigned(service), false);
+			if (inferred) {
 				const existing = logsByServiceAndMember.get(key);
 				if (existing) {
 					logsByServiceAndMember.set(key, {
 						...existing,
-						status: 'absent',
+						status: inferred,
 						isLate: 0,
 						checkedInAt: null,
 						updatedAt: entry.queuedAt
@@ -117,8 +133,8 @@ export function projectCheckInState(
 			const isLate = computeIsLate('set_present', service, mut.checkedInAt);
 
 			for (const person of mut.members) {
-				if (!memberIds.has(person.id)) {
-					members.push({
+				if (!membersById.has(person.id)) {
+					const newMember: MemberItem = {
 						id: person.id,
 						householdId,
 						fullName: person.fullName.trim(),
@@ -127,8 +143,9 @@ export function projectCheckInState(
 						messengerHandle: normalizeMessengerHandle(person.messengerHandle),
 						isActive: 1,
 						updatedAt: entry.queuedAt
-					});
-					memberIds.add(person.id);
+					};
+					members.push(newMember);
+					membersById.set(person.id, newMember);
 				}
 
 				logsByServiceAndMember.set(logKey(mut.serviceId, person.id), {
@@ -252,14 +269,9 @@ export function buildCheckInViewModel(input: {
 	const { households, members, logsMap, service, eventTypeMembers, searchQuery, filterMode } = input;
 	const householdNameById = new Map(households.map((h) => [h.id, h.familyName]));
 
-	const assignedMemberIds =
-		service && service.audienceScope === 'assigned_group'
-			? new Set(
-					eventTypeMembers
-						.filter((etm) => etm.eventTypeId === service.eventTypeId)
-						.map((etm) => etm.memberId)
-				)
-			: null;
+	const assignedMemberIds = service
+		? buildAssignedMemberSet(service, eventTypeMembers)
+		: null;
 
 	const getLog = (memberId: string) =>
 		service ? logsMap.get(logKey(service.id, memberId)) : undefined;
