@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireApiAdmin } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
-import { replaceEventTypeMembers } from '$lib/server/services/admin';
+import { replaceEventTypeMembers } from '$lib/server/services/event-types';
 import { createRoomNotifier } from '$lib/server/services/room-notifier';
 
 export const PUT: RequestHandler = async (event) => {

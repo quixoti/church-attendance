@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireApiAdmin } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
-import { getFollowUpQueues, resolveFollowUp } from '$lib/server/services/admin';
+import { getFollowUpQueues, resolveFollowUp } from '$lib/server/services/follow-ups';
 
 export const GET: RequestHandler = async (event) => {
 	const admin = requireApiAdmin(event);

@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { requireApiAdmin } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
 import { HttpError } from '$lib/server/http-error';
-import { getMemberProfile } from '$lib/server/services/admin';
+import { getMemberProfile } from '$lib/server/services/roster';
 
 export const GET: RequestHandler = async (event) => {
 	const admin = requireApiAdmin(event);

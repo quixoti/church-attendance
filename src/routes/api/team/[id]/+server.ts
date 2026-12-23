@@ -4,7 +4,7 @@ import { requireApiAdmin } from '$lib/server/auth/sessions';
 import type { UserRole } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
 import { HttpError } from '$lib/server/http-error';
-import { updateTeamUser } from '$lib/server/services/admin';
+import { updateTeamUser } from '$lib/server/services/team';
 
 export const PATCH: RequestHandler = async (event) => {
 	const admin = requireApiAdmin(event);

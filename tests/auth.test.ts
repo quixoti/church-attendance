@@ -8,7 +8,7 @@ import {
 	loginWithPassword
 } from '../src/lib/server/auth/service';
 import { createSession, getUserBySessionToken, revokeSessionByRawToken } from '../src/lib/server/auth/sessions';
-import { allowlistTeamUser } from '../src/lib/server/services/admin';
+import { allowlistTeamUser } from '../src/lib/server/services/team';
 import { createTestDb } from './helpers/sqlite-db';
 
 describe('Auth crypto, bootstrap, invites, Google allowlist, and sessions', () => {

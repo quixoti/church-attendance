@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	ABSENTEE_STREAKS_SQL,
 	FIRST_TIMER_WELCOMES_SQL
-} from '../src/lib/server/services/admin';
+} from '../src/lib/server/services/follow-ups';
 import type { AbsenteeStreakRow, FirstTimerWelcomeRow } from '../src/lib/shared/types';
 
 function createSeededDb(): DatabaseSync {

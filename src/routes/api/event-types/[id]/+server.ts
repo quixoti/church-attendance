@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { requireApiAdmin } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
 import { HttpError } from '$lib/server/http-error';
-import { updateEventType } from '$lib/server/services/admin';
+import { updateEventType } from '$lib/server/services/event-types';
 import { createRoomNotifier } from '$lib/server/services/room-notifier';
 
 export const PATCH: RequestHandler = async (event) => {

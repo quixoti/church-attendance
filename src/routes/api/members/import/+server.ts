@@ -3,8 +3,8 @@ import type { RequestHandler } from './$types';
 import { requireApiAdmin } from '$lib/server/auth/sessions';
 import { getDbOrThrow } from '$lib/server/env';
 import { HttpError } from '$lib/server/http-error';
-import { importRosterMembers } from '$lib/server/services/admin';
-import type { ImportRowInput } from '$lib/server/services/admin';
+import { importRosterMembers } from '$lib/server/services/roster';
+import type { ImportRowInput } from '$lib/server/services/roster';
 import { createRoomNotifier } from '$lib/server/services/room-notifier';
 
 export const POST: RequestHandler = async (event) => {

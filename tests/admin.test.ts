@@ -3,28 +3,34 @@ import { createSession, getUserBySessionToken } from '../src/lib/server/auth/ses
 import type { AuthUser } from '../src/lib/server/auth/sessions';
 import { HttpError } from '../src/lib/server/http-error';
 import {
-	allowlistTeamUser,
-	archiveRosterMember,
 	createEventType,
-	createHousehold,
+	listEventTypes,
+	replaceEventTypeMembers,
+	updateEventType
+} from '../src/lib/server/services/event-types';
+import {
 	createMemberSnooze,
-	deleteHousehold,
 	deleteMemberSnooze,
 	getFollowUpQueues,
+	resolveFollowUp
+} from '../src/lib/server/services/follow-ups';
+import {
+	archiveRosterMember,
+	createHousehold,
+	deleteHousehold,
 	getMemberProfile,
 	importRosterMembers,
-	listEventTypes,
 	listHouseholds,
 	listRosterMembers,
-	listTeamUsers,
 	renameHousehold,
-	replaceEventTypeMembers,
-	resolveFollowUp,
-	updateEventType,
 	updateRosterMember,
-	updateTeamUser,
 	upsertRosterMember
-} from '../src/lib/server/services/admin';
+} from '../src/lib/server/services/roster';
+import {
+	allowlistTeamUser,
+	listTeamUsers,
+	updateTeamUser
+} from '../src/lib/server/services/team';
 import type { RoomNotifier, RoomNotifyOptions } from '../src/lib/server/services/room-notifier';
 import type { RoomBroadcastEvent } from '../worker/attendance-room';
 import { createTestDb } from './helpers/sqlite-db';

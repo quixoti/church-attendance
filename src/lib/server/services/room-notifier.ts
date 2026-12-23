@@ -15,6 +15,16 @@ export const noopRoomNotifier: RoomNotifier = {
 	}
 };
 
+export async function emitRosterUpdated(
+	notifier: RoomNotifier,
+	dirtySheets = true
+): Promise<void> {
+	await notifier.notify(
+		{ type: 'roster_updated', emittedAt: new Date().toISOString() },
+		{ dirtySheets }
+	);
+}
+
 export function createRoomNotifier(
 	env: App.Platform['env'] | undefined,
 	ctx: ExecutionContext | undefined
